@@ -1,68 +1,84 @@
 @import "tailwindcss";
 
-@theme {
-  /* Dark background default = "bleu nuit", used for films and the
-     unfiltered/"tout" context. See the [data-media="tv"] override below
-     for the séries variant (violet). */
-  --color-bg: oklch(24% 0.058 266);
-  --color-bg-elev: oklch(28% 0.052 266);
-  --color-bg-elev-2: oklch(32% 0.048 266);
-  --color-bg-elev-3: oklch(37% 0.044 266);
-
-  --color-border: oklch(100% 0 0 / 0.08);
-  --color-border-strong: oklch(100% 0 0 / 0.18);
-
-  --color-text: oklch(96% 0.006 265);
-  --color-text-muted: oklch(72% 0.016 265);
-  --color-text-faint: oklch(52% 0.016 265);
-
-  --color-blue: oklch(70% 0.16 250);
-  --color-blue-2: oklch(61% 0.16 250);
-  --color-blue-soft: oklch(70% 0.16 250 / 0.16);
-  --color-blue-soft-strong: oklch(70% 0.16 250 / 0.34);
-
-  --color-purple: oklch(70% 0.16 292);
-  --color-purple-2: oklch(61% 0.16 292);
-  --color-purple-soft: oklch(70% 0.16 292 / 0.16);
-  --color-purple-soft-strong: oklch(70% 0.16 292 / 0.34);
-
-  /* brand default = purple */
-  --color-accent: oklch(70% 0.16 292);
-  --color-accent-2: oklch(61% 0.16 292);
-  --color-accent-soft: oklch(70% 0.16 292 / 0.16);
-  --color-accent-soft-strong: oklch(70% 0.16 292 / 0.34);
-
-  /* Text sitting on a solid accent/blue/purple button — stays dark navy in
-     both themes since those brand colors are always mid-to-high lightness. */
-  --color-on-accent: oklch(20% 0.03 265);
-
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+/* Design tokens (cahier v2, Partie C1). A theme only ever redefines these
+   raw variables; every Tailwind color below reads from them. */
+:root {
+  --bg: oklch(15% 0.03 260);
+  --surface-1: oklch(19% 0.035 260);
+  --surface-2: oklch(23% 0.04 260);
+  --surface-3: oklch(28% 0.045 260);
+  --border: oklch(100% 0 0 / 0.1);
+  --border-strong: oklch(100% 0 0 / 0.16);
+  --text: oklch(96% 0.01 260);
+  --text-muted: oklch(72% 0.02 260);
+  --text-faint: oklch(56% 0.02 260);
+  --primary: oklch(72% 0.14 250);
+  --primary-fg: oklch(16% 0.03 260);
+  --ring: oklch(72% 0.14 250);
+  --imdb: oklch(84% 0.17 90);
+  --rt-fresh: oklch(60% 0.17 145);
+  --rt-rotten: oklch(63% 0.24 32);
+  --google-border: #747775;
+  --radius: 0.875rem;
+  color-scheme: dark;
 }
 
-/* Light theme overrides. Default (no data-theme attribute, or explicit
-   data-theme="dark") stays dark — see @theme above. */
 :root[data-theme="light"] {
-  --color-bg: oklch(99% 0.003 265);
-  --color-bg-elev: oklch(100% 0 0);
-  --color-bg-elev-2: oklch(95.5% 0.005 265);
-  --color-bg-elev-3: oklch(91% 0.008 265);
-
-  --color-border: oklch(0% 0 0 / 0.09);
-  --color-border-strong: oklch(0% 0 0 / 0.17);
-
-  --color-text: oklch(20% 0.016 265);
-  --color-text-muted: oklch(42% 0.018 265);
-  --color-text-faint: oklch(58% 0.016 265);
+  --bg: oklch(98% 0.005 250);
+  --surface-1: oklch(100% 0 0);
+  --surface-2: oklch(96% 0.006 250);
+  --surface-3: oklch(92% 0.01 250);
+  --border: oklch(0% 0 0 / 0.09);
+  --border-strong: oklch(0% 0 0 / 0.15);
+  --text: oklch(22% 0.02 255);
+  --text-muted: oklch(46% 0.02 255);
+  --text-faint: color-mix(in oklab, var(--text-muted) 65%, var(--bg));
+  --primary: oklch(58% 0.16 255);
+  --primary-fg: oklch(99% 0 0);
+  --ring: oklch(58% 0.16 255);
+  color-scheme: light;
 }
 
-/* Séries context (dark mode only) — violet background instead of the
-   default bleu nuit. Toggled by MediaBackground on <html data-media="tv">. */
-:root[data-media="tv"]:not([data-theme="light"]) {
-  --color-bg: oklch(24% 0.063 297);
-  --color-bg-elev: oklch(28% 0.057 297);
-  --color-bg-elev-2: oklch(32% 0.052 297);
-  --color-bg-elev-3: oklch(37% 0.048 297);
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-ring: var(--ring);
+  --color-imdb: var(--imdb);
+  --color-rt-fresh: var(--rt-fresh);
+  --color-rt-rotten: var(--rt-rotten);
+
+  /* Older class names, kept so existing components pick up the new palette.
+     v2 has a single accent: films and séries no longer get their own color. */
+  --color-bg-elev: var(--surface-1);
+  --color-bg-elev-2: var(--surface-2);
+  --color-bg-elev-3: var(--surface-3);
+  --color-accent: var(--primary);
+  --color-accent-2: color-mix(in oklab, var(--primary) 85%, black);
+  --color-accent-soft: color-mix(in oklab, var(--primary) 16%, transparent);
+  --color-accent-soft-strong: color-mix(in oklab, var(--primary) 34%, transparent);
+  --color-on-accent: var(--primary-fg);
+  --color-blue: var(--primary);
+  --color-blue-2: color-mix(in oklab, var(--primary) 85%, black);
+  --color-blue-soft: color-mix(in oklab, var(--primary) 16%, transparent);
+  --color-blue-soft-strong: color-mix(in oklab, var(--primary) 34%, transparent);
+  --color-purple: var(--primary);
+  --color-purple-2: color-mix(in oklab, var(--primary) 85%, black);
+  --color-purple-soft: color-mix(in oklab, var(--primary) 16%, transparent);
+  --color-purple-soft-strong: color-mix(in oklab, var(--primary) 34%, transparent);
+
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-2xl: 1.125rem;
 }
 
 html {
@@ -70,17 +86,45 @@ html {
 }
 
 body {
-  background: var(--color-bg);
-  color: var(--color-text);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
   overflow-x: hidden;
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 ::selection {
-  background: var(--color-accent-soft-strong);
+  background: color-mix(in oklab, var(--primary) 34%, transparent);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 .site-footer {
-  color: var(--color-text-faint);
+  color: var(--text-faint);
   font-size: 0.8rem;
 }
 
@@ -89,9 +133,9 @@ body {
   font-weight: 700;
   background: linear-gradient(
     90deg,
-    var(--color-purple) 0%,
+    var(--primary) 0%,
     oklch(70% 0.19 340) 50%,
-    var(--color-purple) 100%
+    var(--primary) 100%
   );
   background-size: 220% auto;
   background-position: 0% 50%;
