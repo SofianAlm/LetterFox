@@ -9,7 +9,8 @@ import { SignOutButton } from "@/components/SignOutButton";
 import { ThemePicker } from "@/components/ThemePicker";
 import { TopPicksEditor } from "@/components/TopPicksEditor";
 import { PasswordForm } from "@/components/PasswordForm";
-import { BackfillGenresButton } from "@/components/BackfillGenresButton";
+import { BackfillButton } from "@/components/BackfillButton";
+import { backfillGenres, backfillRuntimes } from "@/app/actions/admin";
 import { CreateAccountForm } from "@/components/CreateAccountForm";
 import { AccountsList } from "@/components/AccountsList";
 import { GoogleLink } from "@/components/GoogleButton";
@@ -147,12 +148,16 @@ export default async function ReglagesPage({
                 </div>
               )}
               <div>
-                <h3 className="font-semibold">Catégories des films et séries</h3>
+                <h3 className="font-semibold">Données TMDB des titres</h3>
                 <p className="mb-4 mt-1 text-[13px] text-text-faint">
-                  Récupère sur TMDB la catégorie (comédie, thriller…) de tous les titres déjà
-                  ajoutés.
+                  Les nouveaux ajouts sont complétés automatiquement. Ces boutons rattrapent les
+                  titres plus anciens : catégories (comédie, thriller…) et durées, qui alimentent
+                  les heures regardées de la page Stats.
                 </p>
-                <BackfillGenresButton />
+                <div className="flex flex-wrap gap-6">
+                  <BackfillButton action={backfillGenres} label="Récupérer les catégories" unit="titre" />
+                  <BackfillButton action={backfillRuntimes} label="Récupérer les durées" unit="visionnage" />
+                </div>
               </div>
               <div>
                 <h3 className="font-semibold">Créer un compte</h3>

@@ -116,6 +116,7 @@ export async function getMovieDetails(movieId: number) {
 export type TmdbEpisode = {
   episode_number: number;
   name: string;
+  runtime?: number | null;
 };
 
 export async function getSeasonEpisodes(tvId: number, seasonNumber: number) {

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/admin";
 import { ensureGenres, parseGenreList } from "@/lib/genres";
+import { fetchRuntime } from "@/lib/runtime";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -75,6 +76,13 @@ export async function addMovieEntry(
     rating: isRewatch ? null : Number(formData.get("rating")),
     comment: isRewatch ? null : String(formData.get("comment") ?? "").trim() || null,
     is_rewatch: isRewatch,
+    runtime_minutes: await fetchRuntime({
+      media_type: "movie",
+      tmdb_id: Number(formData.get("tmdb_id")),
+      granularity: "movie",
+      season_number: null,
+      episode_number: null,
+    }),
   });
 
   if (error) return { error: "Impossible d'ajouter ce film." };
@@ -143,6 +151,13 @@ export async function addMovieEntries(
       rating: item.is_rewatch ? null : item.rating,
       comment: item.is_rewatch ? null : item.comment?.trim() || null,
       is_rewatch: item.is_rewatch,
+      runtime_minutes: await fetchRuntime({
+        media_type: "movie",
+        tmdb_id: item.tmdb_id,
+        granularity: "movie",
+        season_number: null,
+        episode_number: null,
+      }),
     });
   }
 
@@ -172,17 +187,27 @@ export async function addSeriesEntry(
     user.id,
   );
 
+  const seasonNumber = Number(formData.get("season_number"));
+  const episodeNumber = granularity === "episode" ? Number(formData.get("episode_number")) : null;
+
   const { error } = await supabase.from("watch_entries").insert({
     user_id: user.id,
     media_type: "tv",
     granularity,
+    runtime_minutes: await fetchRuntime({
+      media_type: "tv",
+      tmdb_id: Number(formData.get("tmdb_id")),
+      granularity,
+      season_number: seasonNumber,
+      episode_number: episodeNumber,
+    }),
     tmdb_id: Number(formData.get("tmdb_id")),
     title: String(formData.get("title")),
     poster_path: (formData.get("poster_path") as string) || null,
     release_year: formData.get("release_year") ? Number(formData.get("release_year")) : null,
     genres: await genresFor("tv", formData),
-    season_number: Number(formData.get("season_number")),
-    episode_number: granularity === "episode" ? Number(formData.get("episode_number")) : null,
+    season_number: seasonNumber,
+    episode_number: episodeNumber,
     episode_name:
       granularity === "episode" ? String(formData.get("episode_name") ?? "").trim() || null : null,
     watched_on: String(formData.get("watched_on")),

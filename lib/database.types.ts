@@ -206,6 +206,7 @@ export type Database = {
           media_type: string
           poster_path: string | null
           rating: number | null
+          runtime_minutes: number | null
           release_year: number | null
           season_number: number | null
           title: string
@@ -227,6 +228,7 @@ export type Database = {
           media_type: string
           poster_path?: string | null
           rating?: number | null
+          runtime_minutes?: number | null
           release_year?: number | null
           season_number?: number | null
           title: string
@@ -248,6 +250,7 @@ export type Database = {
           media_type?: string
           poster_path?: string | null
           rating?: number | null
+          runtime_minutes?: number | null
           release_year?: number | null
           season_number?: number | null
           title?: string
