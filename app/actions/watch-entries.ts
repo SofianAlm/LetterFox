@@ -79,8 +79,7 @@ export async function addMovieEntry(
 
   if (error) return { error: "Impossible d'ajouter ce film." };
 
-  revalidatePath("/films");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { error: null };
 }
 
@@ -150,8 +149,7 @@ export async function addMovieEntries(
   const { error } = await supabase.from("watch_entries").insert(rows);
   if (error) return { error: "Impossible d'ajouter ces films." };
 
-  revalidatePath("/films");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { error: null };
 }
 
@@ -203,9 +201,7 @@ export async function addSeriesEntry(
   const tmdbId = Number(formData.get("tmdb_id"));
   await supabase.from("series_progress").delete().eq("user_id", user.id).eq("tmdb_id", tmdbId);
 
-  revalidatePath("/series");
-  revalidatePath("/");
-  revalidatePath("/profile/series");
+  revalidatePath("/", "layout");
   return { error: null };
 }
 
@@ -246,10 +242,7 @@ export async function updateEntry(
 
   if (error) return { error: "Impossible de modifier cet avis." };
 
-  revalidatePath("/films/[id]", "page");
-  revalidatePath("/series/[id]", "page");
-  revalidatePath("/");
-  revalidatePath("/profile");
+  revalidatePath("/", "layout");
   return { error: null };
 }
 
@@ -266,6 +259,5 @@ export async function deleteEntry(entryId: string, path: string) {
   await deleteQuery;
 
   revalidatePath(path);
-  revalidatePath("/");
-  revalidatePath("/profile");
+  revalidatePath("/", "layout");
 }

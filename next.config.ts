@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
     // webp only: skip the pricier avif encode, keep transformations to one format.
     formats: ["image/webp"],
   },
+  // v1 list pages, kept reachable for old links and bookmarks.
+  async redirects() {
+    return [
+      { source: "/films", destination: "/tv?type=movie", permanent: false },
+      { source: "/series", destination: "/tv?type=tv", permanent: false },
+      { source: "/profile/films", destination: "/ma-tv?type=movie", permanent: false },
+      { source: "/profile/series", destination: "/ma-tv?type=tv", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

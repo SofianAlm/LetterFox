@@ -1,10 +1,15 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { SeriesBrowser } from "@/components/SeriesBrowser";
+import { Library } from "@/components/Library";
 import { computeAutoWatching } from "@/lib/series-watching";
 import type { FeedEntry } from "@/lib/feed";
 
-export default async function SeriesPage() {
+export default async function LetterFoxTvPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
+  const { type } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -15,29 +20,28 @@ export default async function SeriesPage() {
     await Promise.all([
       supabase
         .from("watch_entries")
-        .select(
-          "*, profiles(display_name, avatar_color), locations(name), reactions(emoji, user_id, profiles(display_name))",
-        )
-        .eq("media_type", "tv")
+        .select("*, profiles(display_name, avatar_color), locations(name)")
         .order("watched_on", { ascending: false }),
       supabase.from("profiles").select("id, display_name, avatar_color").order("display_name"),
       supabase.from("locations").select("name").order("name").returns<{ name: string }[]>(),
       supabase.from("series_progress").select("*").order("created_at", { ascending: false }),
     ]);
 
-  const tvEntries = (entries ?? []) as unknown as FeedEntry[];
-  const autoWatching = await computeAutoWatching(tvEntries);
+  const all = (entries ?? []) as unknown as FeedEntry[];
+  const autoWatching = await computeAutoWatching(all.filter((e) => e.media_type === "tv"));
 
   return (
-    <div>
-      <SeriesBrowser
-        entries={tvEntries}
-        profiles={profiles ?? []}
-        locations={(locations ?? []).map((l) => l.name)}
-        currentUserId={user.id}
-        autoWatching={autoWatching}
-        manualWatching={progress ?? []}
-      />
-    </div>
+    <Library
+      variant="band"
+      title="LetterFox TV"
+      subtitle="Tout ce que la bande a vu. Recherche et filtres."
+      entries={all}
+      profiles={profiles ?? []}
+      locations={(locations ?? []).map((l) => l.name)}
+      currentUserId={user.id}
+      initialType={type === "movie" || type === "tv" ? type : "all"}
+      autoWatching={autoWatching}
+      manualWatching={progress ?? []}
+    />
   );
 }

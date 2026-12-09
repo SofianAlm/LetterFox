@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { UserIcon, FilmIcon, TvIcon, ShieldIcon } from "./icons";
+import { UserIcon, ShieldIcon } from "./icons";
 
 export function ProfileTabs({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   const tabs = [
     { href: "/profile", label: "Mon profil", icon: UserIcon },
-    { href: "/profile/films", label: "Mes films", icon: FilmIcon },
-    { href: "/profile/series", label: "Mes séries", icon: TvIcon },
     ...(isAdmin ? [{ href: "/profile/admin", label: "Admin", icon: ShieldIcon }] : []),
   ];
 

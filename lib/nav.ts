@@ -3,8 +3,8 @@ export type NavTab = { label: string; href: string; match: string[] };
 export const NAV_TABS: NavTab[] = [
   { label: "Derniers visionnages", href: "/", match: [] },
   { label: "Cinéma", href: "/cinema", match: ["/cinema"] },
-  { label: "LetterFox TV", href: "/films", match: ["/tv", "/films", "/series"] },
-  { label: "Ma TV", href: "/profile/films", match: ["/ma-tv", "/profile/films", "/profile/series"] },
+  { label: "LetterFox TV", href: "/tv", match: ["/tv", "/films", "/series"] },
+  { label: "Ma TV", href: "/ma-tv", match: ["/ma-tv"] },
   { label: "Pour moi", href: "/watchlist", match: ["/pour-moi", "/watchlist"] },
   { label: "Stats", href: "/stats", match: ["/stats", "/tops"] },
 ];
