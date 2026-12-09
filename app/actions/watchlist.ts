@@ -107,7 +107,7 @@ export type WantTitleInput = {
 };
 
 /**
- * Quick "à voir" from Cinéma / Pour moi: adds the title to the shared list
+ * Quick "à voir" from Nouvelles sorties / Pour moi: adds the title to the shared list
  * if needed, then records that the current user wants to see it.
  */
 export async function wantTitle(input: WantTitleInput): Promise<{ error: string | null }> {

@@ -114,7 +114,7 @@ export default async function CinemaPage({
 
   return (
     <>
-      <PageHeader title="Cinéma" subtitle={subtitle} />
+      <PageHeader title="Nouvelles sorties" subtitle={subtitle} />
       <CinemaFilters filters={filters} genres={genres} personName={personName} />
 
       {!page ? (

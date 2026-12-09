@@ -1,4 +1,4 @@
-// Pure helpers for the Cinéma page (A1): the filters live in the URL so a
+// Pure helpers for the Nouvelles sorties page (A1): the filters live in the URL so a
 // view can be shared and the back button works. Safe on server and client.
 
 export type CinemaType = "movie" | "tv";
