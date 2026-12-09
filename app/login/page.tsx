@@ -26,7 +26,7 @@ export default async function LoginPage({
           LetterFox
         </div>
         <h1 className="text-[28px] font-semibold leading-tight tracking-tight">Connexion</h1>
-        <p className="mb-7 mt-1 text-text-muted">Le ciné-club privé de la bande.</p>
+        <p className="mb-7 mt-1 text-text-muted">Le ciné-club privé de Lightning Fox.</p>
 
         {message && (
           <p className="mb-5 rounded-xl border border-border bg-surface-1 px-3.5 py-3 text-[13.5px] text-red-400">

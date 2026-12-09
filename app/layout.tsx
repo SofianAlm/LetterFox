@@ -12,7 +12,7 @@ const figtree = Figtree({
 
 export const metadata: Metadata = {
   title: "LetterFoxd, by Skalrow",
-  description: "Le ciné-club privé de la bande.",
+  description: "Le ciné-club privé de Lightning Fox.",
 };
 
 const THEMES_CSS = themeCss();
