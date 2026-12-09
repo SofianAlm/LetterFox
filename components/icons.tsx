@@ -380,17 +380,20 @@ export function LogInIcon({ className }: IconProps) {
 }
 
 export function LogoIcon({ className }: IconProps) {
+  // Clapperboard: the slate, open, with its striped clapstick.
   return (
     <svg
       className={className}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2.4}
+      strokeWidth={2.2}
+      strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M4 5h16v14H4z" />
-      <path d="M4 9h16M9 5v14" />
+      <path d="M3 10h18v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" />
+      <path d="m3 10-.6-3.2a1 1 0 0 1 .8-1.2L18 2.9a1 1 0 0 1 1.2.8l.5 2.6z" />
+      <path d="m7.6 4.8 2.6 3.6M12.6 3.9l2.6 3.6" />
     </svg>
   );
 }
