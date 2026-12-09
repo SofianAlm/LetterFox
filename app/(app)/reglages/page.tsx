@@ -12,6 +12,8 @@ import { PasswordForm } from "@/components/PasswordForm";
 import { BackfillGenresButton } from "@/components/BackfillGenresButton";
 import { CreateAccountForm } from "@/components/CreateAccountForm";
 import { AccountsList } from "@/components/AccountsList";
+import { GoogleLink } from "@/components/GoogleButton";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Tables } from "@/lib/database.types";
 
 function Section({
@@ -34,12 +36,24 @@ function Section({
   );
 }
 
-export default async function ReglagesPage() {
+async function googleLinkedIds(): Promise<string[]> {
+  const { data } = await createAdminClient().auth.admin.listUsers({ perPage: 1000 });
+  return (data?.users ?? [])
+    .filter((u) => u.identities?.some((i) => i.provider === "google"))
+    .map((u) => u.id);
+}
+
+export default async function ReglagesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ google?: string }>;
+}) {
+  const { google } = await searchParams;
   const viewer = await getViewer();
   if (!viewer) redirect("/login");
 
   const supabase = await createClient();
-  const [{ data: profileRows }, { data: entries }, { data: picks }, { data: allProfiles }] =
+  const [{ data: profileRows }, { data: entries }, { data: picks }, { data: allProfiles }, linked] =
     await Promise.all([
       supabase.from("profiles").select("created_at").eq("id", viewer.id).limit(1),
       supabase
@@ -52,6 +66,7 @@ export default async function ReglagesPage() {
       viewer.isAdmin
         ? supabase.from("profiles").select("id, display_name, is_admin").order("display_name")
         : Promise.resolve({ data: null }),
+      viewer.isAdmin ? googleLinkedIds() : Promise.resolve([] as string[]),
     ]);
   const createdAt = profileRows?.[0]?.created_at;
   const color = viewer.avatarColor ?? hashAvatarColor(viewer.displayName);
@@ -83,6 +98,19 @@ export default async function ReglagesPage() {
         </Section>
 
         <Section
+          id="compte"
+          title="Compte"
+          hint="Lie ton compte Google pour te connecter sans mot de passe. À terme, la connexion par mot de passe sera retirée."
+        >
+          {google === "erreur" && (
+            <p className="mb-4 text-[13px] text-red-400">
+              La liaison a échoué — ce compte Google est peut-être déjà lié à un autre membre.
+            </p>
+          )}
+          <GoogleLink linkedEmail={viewer.googleEmail} />
+        </Section>
+
+        <Section
           id="theme"
           title="Ton thème"
           hint="Enregistré sur ton compte : chacun voit le sien. Clique pour l'appliquer."
@@ -105,6 +133,19 @@ export default async function ReglagesPage() {
         {viewer.isAdmin && (
           <Section id="admin" title="Administration">
             <div className="flex flex-col gap-8">
+              {allProfiles && (
+                <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 px-3.5 py-3">
+                  <span className="text-[22px] font-extrabold tabular-nums">
+                    {linked.length}/{allProfiles.length}
+                  </span>
+                  <span className="text-[13px] text-text-muted">
+                    comptes liés à Google
+                    {linked.length === allProfiles.length
+                      ? " — tout le monde est prêt, les mots de passe peuvent être retirés."
+                      : " — les mots de passe restent actifs tant que tout le monde n'est pas lié."}
+                  </span>
+                </div>
+              )}
               <div>
                 <h3 className="font-semibold">Catégories des films et séries</h3>
                 <p className="mb-4 mt-1 text-[13px] text-text-faint">
@@ -126,7 +167,7 @@ export default async function ReglagesPage() {
                   <p className="mb-4 mt-1 text-[13px] text-text-faint">
                     Quelqu&rsquo;un a oublié son mot de passe ? Réinitialise-le ici.
                   </p>
-                  <AccountsList profiles={allProfiles} />
+                  <AccountsList profiles={allProfiles} googleLinked={linked} />
                 </div>
               )}
             </div>
