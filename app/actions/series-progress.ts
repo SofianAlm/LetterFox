@@ -28,7 +28,7 @@ export async function addWatchingSeries(
     return { error: "Impossible d'ajouter cette série." };
   }
 
-  revalidatePath("/tv");
+  revalidatePath("/");
   revalidatePath("/ma-tv");
   return { error: null };
 }
@@ -46,6 +46,6 @@ export async function removeFromWatching(tmdbId: number) {
     .eq("user_id", user.id)
     .eq("tmdb_id", tmdbId);
 
-  revalidatePath("/tv");
+  revalidatePath("/");
   revalidatePath("/ma-tv");
 }

@@ -17,8 +17,9 @@ const nextConfig: NextConfig = {
   // v1 list pages, kept reachable for old links and bookmarks.
   async redirects() {
     return [
-      { source: "/films", destination: "/tv?type=movie", permanent: false },
-      { source: "/series", destination: "/tv?type=tv", permanent: false },
+      { source: "/tv", destination: "/", permanent: false },
+      { source: "/films", destination: "/?type=movie", permanent: false },
+      { source: "/series", destination: "/?type=tv", permanent: false },
       { source: "/profile/films", destination: "/ma-tv?type=movie", permanent: false },
       { source: "/profile/series", destination: "/ma-tv?type=tv", permanent: false },
       { source: "/profile", destination: "/reglages", permanent: false },

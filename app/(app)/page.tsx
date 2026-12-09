@@ -1,15 +1,8 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { groupFeedEntries, type FeedEntry } from "@/lib/feed";
-import { FeedEntryGroup } from "@/components/FeedEntryGroup";
-import { AddEntryButton } from "@/components/AddEntryButton";
-import { EmptyState, PageHeader, Segmented } from "@/components/ui";
-import { isAdmin } from "@/lib/admin";
-
-const FILTERS = [
-  { value: "all", label: "Tout", href: "/" },
-  { value: "movie", label: "Films", href: "/?type=movie" },
-  { value: "tv", label: "Séries", href: "/?type=tv" },
-] as const;
+import { Library } from "@/components/Library";
+import { computeAutoWatching } from "@/lib/series-watching";
+import type { FeedEntry } from "@/lib/feed";
 
 export default async function HomePage({
   searchParams,
@@ -17,61 +10,38 @@ export default async function HomePage({
   searchParams: Promise<{ type?: string }>;
 }) {
   const { type } = await searchParams;
-  const activeFilter = type === "movie" || type === "tv" ? type : "all";
-
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
 
-  let query = supabase
-    .from("watch_entries")
-    .select("*, profiles(display_name, avatar_color), locations(name), reactions(emoji, user_id, profiles(display_name))")
-    .order("watched_on", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(60);
+  const [{ data: entries }, { data: profiles }, { data: locations }, { data: progress }] =
+    await Promise.all([
+      supabase
+        .from("watch_entries")
+        .select("*, profiles(display_name, avatar_color), locations(name)")
+        .order("watched_on", { ascending: false }),
+      supabase.from("profiles").select("id, display_name, avatar_color").order("display_name"),
+      supabase.from("locations").select("name").order("name").returns<{ name: string }[]>(),
+      supabase.from("series_progress").select("*").order("created_at", { ascending: false }),
+    ]);
 
-  if (activeFilter !== "all") query = query.eq("media_type", activeFilter);
-
-  const [{ data }, admin, { data: locationRows }] = await Promise.all([
-    query,
-    isAdmin(supabase, user?.id),
-    supabase.from("locations").select("name").order("name").returns<{ name: string }[]>(),
-  ]);
-  const entries = (data ?? []) as unknown as FeedEntry[];
-  const groups = groupFeedEntries(entries);
-  const locations = (locationRows ?? []).map((l) => l.name);
+  const all = (entries ?? []) as unknown as FeedEntry[];
+  const autoWatching = await computeAutoWatching(all.filter((e) => e.media_type === "tv"));
 
   return (
-    <>
-      <PageHeader
-        title="Derniers visionnages"
-        subtitle="Le fil de la bande, du plus récent au plus ancien."
-        actions={
-          <>
-            <Segmented items={[...FILTERS]} value={activeFilter} />
-            <AddEntryButton locations={locations} />
-          </>
-        }
-      />
-
-      {groups.length === 0 ? (
-        <EmptyState>
-          Aucun visionnage enregistré pour l&rsquo;instant — ajoute le premier avec le bouton « Ajouter ».
-        </EmptyState>
-      ) : (
-        <div className="flex flex-col">
-          {groups.map((group) => (
-            <FeedEntryGroup
-              key={group[0].id}
-              entries={group}
-              currentUserId={user?.id ?? ""}
-              isAdmin={admin}
-              locations={locations}
-            />
-          ))}
-        </div>
-      )}
-    </>
+    <Library
+      variant="band"
+      title="Lightning Fox TV"
+      subtitle="Tout ce que la bande a vu. Recherche et filtres."
+      entries={all}
+      profiles={profiles ?? []}
+      locations={(locations ?? []).map((l) => l.name)}
+      currentUserId={user.id}
+      initialType={type === "movie" || type === "tv" ? type : "all"}
+      autoWatching={autoWatching}
+      manualWatching={progress ?? []}
+    />
   );
 }
