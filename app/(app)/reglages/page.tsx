@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { initials, avatarColor as hashAvatarColor } from "@/lib/avatar-color";
 import { formatFullDate } from "@/lib/date";
-import { PageHeader, card } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { ProfileEditForm } from "@/components/ProfileEditForm";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ThemePicker } from "@/components/ThemePicker";
@@ -15,25 +15,38 @@ import { CreateAccountForm } from "@/components/CreateAccountForm";
 import { AccountsList } from "@/components/AccountsList";
 import { GoogleLink } from "@/components/GoogleButton";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ChevronDownIcon } from "@/components/icons";
+import { OpenSectionFromHash } from "@/components/OpenSectionFromHash";
 import type { Tables } from "@/lib/database.types";
 
 function Section({
   id,
   title,
   hint,
+  defaultOpen = false,
   children,
 }: {
   id: string;
   title: string;
   hint?: string;
+  defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className={`${card} scroll-mt-24 p-6`}>
-      <h2 className="text-[18px] font-semibold">{title}</h2>
-      {hint && <p className="mt-1 text-[13px] text-text-faint">{hint}</p>}
-      <div className="mt-5">{children}</div>
-    </section>
+    <details
+      id={id}
+      open={defaultOpen}
+      className="group scroll-mt-24 rounded-[18px] border border-border bg-surface-1"
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-4 rounded-[18px] p-5 sm:px-6 [&::-webkit-details-marker]:hidden">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[18px] font-semibold">{title}</h2>
+          {hint && <p className="mt-1 text-[13px] text-text-faint">{hint}</p>}
+        </div>
+        <ChevronDownIcon className="h-5 w-5 flex-shrink-0 text-text-muted transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-border px-5 pb-6 pt-5 sm:px-6">{children}</div>
+    </details>
   );
 }
 
@@ -74,9 +87,10 @@ export default async function ReglagesPage({
 
   return (
     <>
-      <PageHeader title="Réglages" subtitle="Ton compte, ton thème et ton top 3." />
-      <div className="flex flex-col gap-5">
-        <Section id="profil" title="Profil">
+      <PageHeader title="Réglages" subtitle="Ton compte, ton thème et ton top 3. Clique sur un bloc pour l'ouvrir." />
+      <OpenSectionFromHash />
+      <div className="flex flex-col gap-4">
+        <Section id="profil" title="Profil" hint="Ton nom, ta couleur et la déconnexion.">
           <div className="mb-6 flex flex-wrap items-center gap-4">
             <span
               className="grid h-14 w-14 place-items-center rounded-full text-[18px] font-extrabold text-[oklch(20%_0.03_0)]"
@@ -101,6 +115,7 @@ export default async function ReglagesPage({
         <Section
           id="compte"
           title="Compte"
+          defaultOpen={google === "erreur"}
           hint="Lie ton compte Google pour te connecter sans mot de passe. À terme, la connexion par mot de passe sera retirée."
         >
           {google === "erreur" && (
@@ -132,7 +147,11 @@ export default async function ReglagesPage({
         </Section>
 
         {viewer.isAdmin && (
-          <Section id="admin" title="Administration">
+          <Section
+            id="admin"
+            title="Administration"
+            hint="Comptes de la bande, liaisons Google et données TMDB."
+          >
             <div className="flex flex-col gap-8">
               {allProfiles && (
                 <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 px-3.5 py-3">
