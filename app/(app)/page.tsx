@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { groupFeedEntries, type FeedEntry } from "@/lib/feed";
 import { FeedEntryGroup } from "@/components/FeedEntryGroup";
+import { AddEntryButton } from "@/components/AddEntryButton";
 import { EmptyState, PageHeader, Segmented } from "@/components/ui";
 import { isAdmin } from "@/lib/admin";
 
@@ -46,12 +47,17 @@ export default async function HomePage({
       <PageHeader
         title="Derniers visionnages"
         subtitle="Le fil de la bande, du plus récent au plus ancien."
-        actions={<Segmented items={[...FILTERS]} value={activeFilter} />}
+        actions={
+          <>
+            <Segmented items={[...FILTERS]} value={activeFilter} />
+            <AddEntryButton locations={locations} />
+          </>
+        }
       />
 
       {groups.length === 0 ? (
         <EmptyState>
-          Aucun visionnage enregistré pour l&rsquo;instant — ajoute le premier depuis LetterFox TV.
+          Aucun visionnage enregistré pour l&rsquo;instant — ajoute le premier avec le bouton « Ajouter ».
         </EmptyState>
       ) : (
         <div className="flex flex-col">
