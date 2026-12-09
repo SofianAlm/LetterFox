@@ -96,3 +96,72 @@ export async function deleteWatchlistItem(itemId: string) {
   await supabase.from("watchlist_items").delete().eq("id", itemId).eq("added_by", user.id);
   revalidatePath("/watchlist");
 }
+
+export type WantTitleInput = {
+  media_type: "movie" | "tv";
+  tmdb_id: number;
+  title: string;
+  poster_path: string | null;
+  release_year: number | null;
+  genres: string[];
+};
+
+/**
+ * Quick "à voir" from Cinéma / Pour moi: adds the title to the shared list
+ * if needed, then records that the current user wants to see it.
+ */
+export async function wantTitle(input: WantTitleInput): Promise<{ error: string | null }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Non connecté." };
+
+  const mediaType = input.media_type === "tv" ? "tv" : "movie";
+  const tmdbId = Number(input.tmdb_id);
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) return { error: "Titre invalide." };
+
+  const { data: existing } = await supabase
+    .from("watchlist_items")
+    .select("id, watched")
+    .eq("media_type", mediaType)
+    .eq("tmdb_id", tmdbId)
+    .returns<{ id: string; watched: boolean }[]>();
+
+  let itemId = existing?.[0]?.id;
+  if (itemId && existing?.[0]?.watched) {
+    // Back on the list: someone wants to see it again.
+    await supabase
+      .from("watchlist_items")
+      .update({ watched: false, watched_by: null, watched_at: null })
+      .eq("id", itemId);
+  }
+
+  if (!itemId) {
+    const genres = await ensureGenres(mediaType, tmdbId, input.genres ?? []);
+    const { data: inserted, error } = await supabase
+      .from("watchlist_items")
+      .insert({
+        media_type: mediaType,
+        tmdb_id: tmdbId,
+        title: String(input.title).slice(0, 300),
+        poster_path: input.poster_path || null,
+        release_year: input.release_year ?? null,
+        genres,
+        added_by: user.id,
+      })
+      .select("id")
+      .returns<{ id: string }[]>();
+    if (error || !inserted?.[0]) return { error: "Impossible d'ajouter ce titre." };
+    itemId = inserted[0].id;
+  }
+
+  const { error } = await supabase
+    .from("watchlist_wants")
+    .insert({ item_id: itemId, profile_id: user.id });
+  if (error && error.code !== "23505") return { error: "Impossible d'ajouter ce titre." };
+
+  revalidatePath("/watchlist");
+  revalidatePath("/pour-moi");
+  return { error: null };
+}

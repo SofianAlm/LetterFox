@@ -6,3 +6,9 @@ export function posterUrl(
   if (!path) return null;
   return `https://image.tmdb.org/t/p/${size}${path}`;
 }
+
+/** Portrait sizes differ from poster sizes on TMDB. */
+export function profileUrl(path: string | null, size: "w45" | "w185" = "w185"): string | null {
+  if (!path) return null;
+  return `https://image.tmdb.org/t/p/${size}${path}`;
+}
