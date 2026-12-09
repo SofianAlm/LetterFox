@@ -207,6 +207,8 @@ export type CinemaItem = {
   seen: boolean;
   seenBy: string[];
   wanted: boolean;
+  /** Pour moi: the liked titles this one was recommended from. */
+  because?: string[];
 };
 
 export function formatFrDate(day: string) {

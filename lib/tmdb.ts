@@ -218,3 +218,11 @@ export async function getTitleDetails(mediaType: "movie" | "tv", id: number): Pr
     })),
   };
 }
+
+/** TMDB "recommendations" for a title; results carry the same fields as discover. */
+export async function getRecommendations(mediaType: "movie" | "tv", id: number) {
+  const data = await tmdbFetch<{ results: TmdbDiscoverItem[] }>(
+    `/${mediaType}/${id}/recommendations`,
+  );
+  return data.results;
+}

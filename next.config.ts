@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
       { source: "/profile/series", destination: "/ma-tv?type=tv", permanent: false },
       { source: "/profile", destination: "/reglages", permanent: false },
       { source: "/profile/admin", destination: "/reglages#admin", permanent: false },
+      { source: "/watchlist", destination: "/pour-moi?vue=liste", permanent: false },
     ];
   },
 };

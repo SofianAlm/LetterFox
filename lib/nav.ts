@@ -5,7 +5,7 @@ export const NAV_TABS: NavTab[] = [
   { label: "Cinéma", href: "/cinema", match: ["/cinema"] },
   { label: "LetterFox TV", href: "/tv", match: ["/tv", "/films", "/series"] },
   { label: "Ma TV", href: "/ma-tv", match: ["/ma-tv"] },
-  { label: "Pour moi", href: "/watchlist", match: ["/pour-moi", "/watchlist"] },
+  { label: "Pour moi", href: "/pour-moi", match: ["/pour-moi"] },
   { label: "Stats", href: "/stats", match: ["/stats", "/tops"] },
 ];
 

@@ -9,7 +9,8 @@ import { MarkWatchedPrompt } from "./MarkWatchedPrompt";
 import { AddFilmModal } from "./AddFilmModal";
 import { AddSeriesModal } from "./AddSeriesModal";
 import { CheckIcon, TrashIcon, PlusIcon, HeartIcon } from "./icons";
-import type { WatchlistItem } from "@/app/(app)/watchlist/page";
+import { EmptyState, primaryButton } from "./ui";
+import type { WatchlistItem } from "@/lib/watchlist";
 
 export function WatchlistGrid({
   items,
@@ -22,31 +23,31 @@ export function WatchlistGrid({
   locations: string[];
   onAdd: () => void;
 }) {
-  return (
-    <div className="relative">
-      {items.length === 0 ? (
-        <p className="text-text-faint">Rien à voir pour l&rsquo;instant.</p>
-      ) : (
-        <div className="grid grid-cols-2 gap-x-[22px] gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {items.map((item) => (
-            <WatchlistCard
-              key={item.id}
-              item={item}
-              currentUserId={currentUserId}
-              locations={locations}
-            />
-          ))}
-        </div>
-      )}
-
-      <button
-        type="button"
-        onClick={onAdd}
-        className="fixed bottom-10 right-6 z-10 flex h-[58px] w-[58px] items-center justify-center rounded-full bg-accent text-on-accent shadow-xl sm:right-10"
-        aria-label="Ajouter à voir"
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        action={
+          <button type="button" onClick={onAdd} className={primaryButton}>
+            <PlusIcon className="h-4 w-4" />
+            Ajouter à voir
+          </button>
+        }
       >
-        <PlusIcon className="h-6 w-6" />
-      </button>
+        Rien à voir avec ces filtres pour l&rsquo;instant.
+      </EmptyState>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-x-[18px] gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      {items.map((item) => (
+        <WatchlistCard
+          key={item.id}
+          item={item}
+          currentUserId={currentUserId}
+          locations={locations}
+        />
+      ))}
     </div>
   );
 }
@@ -65,8 +66,7 @@ function WatchlistCard({
   const [prompting, setPrompting] = useState(false);
   const [addingEntry, setAddingEntry] = useState(false);
   const poster = posterUrl(item.poster_path, "w342");
-  const accent = item.media_type === "movie" ? "text-blue" : "text-purple";
-  const canDelete = item.added_by === currentUserId;
+    const canDelete = item.added_by === currentUserId;
   const iWant = item.wants.some((w) => w.profile_id === currentUserId);
 
   function markWatched() {
@@ -77,7 +77,7 @@ function WatchlistCard({
 
   return (
     <div>
-      <div className="relative aspect-[2/3] overflow-hidden rounded-[10px] bg-bg-elev-2 shadow-lg">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-[12px] bg-surface-3">
         {poster && <Image src={poster} alt="" fill sizes="200px" className="object-cover" />}
         <button
           type="button"
@@ -104,7 +104,7 @@ function WatchlistCard({
           <CheckIcon className="h-3.5 w-3.5" />
         </button>
         <div
-          className={`absolute bottom-2 left-2 rounded-full bg-black/70 px-2 py-1 text-[10.5px] font-extrabold uppercase tracking-wide backdrop-blur ${accent}`}
+          className={`absolute bottom-2 left-2 rounded-full bg-black/70 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wide text-white backdrop-blur`}
         >
           {item.media_type === "movie" ? "Film" : "Série"}
         </div>
@@ -131,13 +131,13 @@ function WatchlistCard({
           </button>
         )}
       </div>
-      <h3 className="mt-2.5 line-clamp-2 text-sm font-bold leading-tight">{item.title}</h3>
+      <h3 className="mt-2.5 line-clamp-2 text-[14px] font-semibold leading-tight">{item.title}</h3>
       {item.genres.length > 0 && (
         <p className="mt-0.5 truncate text-[11px] text-text-faint">{item.genres.join(" · ")}</p>
       )}
       <div className="mt-1 flex items-center gap-1.5 overflow-hidden">
         <span
-          className="flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full font-display text-[8px] font-extrabold text-on-accent"
+          className="flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full text-[8px] font-bold text-white"
           style={{
             background:
               item.added_by_profile?.avatar_color ??
@@ -154,7 +154,7 @@ function WatchlistCard({
             <span
               key={w.profile_id}
               title={w.profiles?.display_name ?? "?"}
-              className="flex h-[16px] w-[16px] items-center justify-center rounded-full border border-bg font-display text-[6.5px] font-extrabold text-on-accent"
+              className="flex h-[16px] w-[16px] items-center justify-center rounded-full border border-bg text-[6.5px] font-bold text-white"
               style={{
                 background: w.profiles?.avatar_color ?? avatarColor(w.profiles?.display_name ?? "?"),
               }}

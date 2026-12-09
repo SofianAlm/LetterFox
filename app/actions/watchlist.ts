@@ -47,7 +47,7 @@ export async function addWatchlistItem(
     await supabase.from("watchlist_wants").insert({ item_id: inserted[0].id, profile_id: user.id });
   }
 
-  revalidatePath("/watchlist");
+  revalidatePath("/pour-moi");
   return { error: null };
 }
 
@@ -68,7 +68,7 @@ export async function toggleWant(itemId: string, currentlyWanted: boolean) {
     await supabase.from("watchlist_wants").insert({ item_id: itemId, profile_id: user.id });
   }
 
-  revalidatePath("/watchlist");
+  revalidatePath("/pour-moi");
 }
 
 export async function markWatchlistItemWatched(itemId: string) {
@@ -83,7 +83,7 @@ export async function markWatchlistItemWatched(itemId: string) {
     .update({ watched: true, watched_by: user.id, watched_at: new Date().toISOString() })
     .eq("id", itemId);
 
-  revalidatePath("/watchlist");
+  revalidatePath("/pour-moi");
 }
 
 export async function deleteWatchlistItem(itemId: string) {
@@ -94,7 +94,7 @@ export async function deleteWatchlistItem(itemId: string) {
   if (!user) return;
 
   await supabase.from("watchlist_items").delete().eq("id", itemId).eq("added_by", user.id);
-  revalidatePath("/watchlist");
+  revalidatePath("/pour-moi");
 }
 
 export type WantTitleInput = {
@@ -161,7 +161,6 @@ export async function wantTitle(input: WantTitleInput): Promise<{ error: string 
     .insert({ item_id: itemId, profile_id: user.id });
   if (error && error.code !== "23505") return { error: "Impossible d'ajouter ce titre." };
 
-  revalidatePath("/watchlist");
   revalidatePath("/pour-moi");
   return { error: null };
 }

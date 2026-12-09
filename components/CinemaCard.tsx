@@ -108,6 +108,15 @@ export function CinemaCard({ item, locations }: { item: CinemaItem; locations: s
             </p>
           )}
 
+          {item.because && item.because.length > 0 && (
+            <p className="mt-2 text-[12.5px] text-text-faint">
+              Parce que tu as aimé{" "}
+              <span className="font-semibold text-text-muted">
+                {item.because.slice(0, 2).join(" et ")}
+              </span>
+            </p>
+          )}
+
           {(item.seen || item.seenBy.length > 0) && (
             <p className="mt-2 text-[12.5px] text-text-faint">
               {item.seen ? "Tu l'as déjà vu" : "Vu par"}
