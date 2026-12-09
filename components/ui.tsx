@@ -62,7 +62,7 @@ export function Segmented<T extends string>({
   onChange?: (value: T) => void;
 }) {
   return (
-    <div className="inline-flex rounded-full border border-border bg-surface-2 p-[3px]">
+    <div className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-full border border-border bg-surface-2 p-[3px]">
       {items.map((item) => {
         const active = item.value === value;
         const className = `whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors ${

@@ -135,3 +135,13 @@ h3 {
   background-position: 100% 50%;
   transform: translateY(-1px) scale(1.05);
 }
+
+/* iOS zooms into any field under 16px on focus, and stays zoomed after the
+   login redirect. Phones get 16px fields; larger screens keep the design size. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
