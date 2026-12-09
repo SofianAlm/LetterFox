@@ -29,7 +29,7 @@ export async function setTopPick(
 
   if (error) return { error: "Impossible d'enregistrer ce choix." };
 
-  revalidatePath("/profile");
+  revalidatePath("/reglages");
   revalidatePath("/tops");
   return { error: null };
 }
@@ -48,6 +48,6 @@ export async function removeTopPick(mediaType: "movie" | "tv", rank: 1 | 2 | 3) 
     .eq("media_type", mediaType)
     .eq("rank", rank);
 
-  revalidatePath("/profile");
+  revalidatePath("/reglages");
   revalidatePath("/tops");
 }

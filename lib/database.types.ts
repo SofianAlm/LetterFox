@@ -50,6 +50,7 @@ export type Database = {
           display_name: string
           id: string
           is_admin: boolean
+          theme: string
         }
         Insert: {
           avatar_color?: string | null
@@ -57,6 +58,7 @@ export type Database = {
           display_name: string
           id: string
           is_admin?: boolean
+          theme?: string
         }
         Update: {
           avatar_color?: string | null
@@ -64,6 +66,7 @@ export type Database = {
           display_name?: string
           id?: string
           is_admin?: boolean
+          theme?: string
         }
         Relationships: []
       }

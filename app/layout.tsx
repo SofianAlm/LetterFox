@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Figtree } from "next/font/google";
+import { getViewer } from "@/lib/viewer";
+import { DEFAULT_THEME, themeCss } from "@/lib/themes";
 import "./globals.css";
 
 const figtree = Figtree({
@@ -13,18 +15,20 @@ export const metadata: Metadata = {
   description: "Le ciné-club privé de la bande.",
 };
 
-const THEME_INIT_SCRIPT = `
-  try {
-    var t = localStorage.getItem("letterfox-theme");
-    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
-  } catch (e) {}
-`;
+const THEMES_CSS = themeCss();
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const viewer = await getViewer();
+
   return (
-    <html lang="fr" className={figtree.variable} suppressHydrationWarning>
+    <html
+      lang="fr"
+      className={figtree.variable}
+      data-theme={viewer?.theme ?? DEFAULT_THEME}
+      suppressHydrationWarning
+    >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <style dangerouslySetInnerHTML={{ __html: THEMES_CSS }} />
       </head>
       <body className="font-sans antialiased">{children}</body>
     </html>

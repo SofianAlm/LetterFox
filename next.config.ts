@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
       { source: "/series", destination: "/tv?type=tv", permanent: false },
       { source: "/profile/films", destination: "/ma-tv?type=movie", permanent: false },
       { source: "/profile/series", destination: "/ma-tv?type=tv", permanent: false },
+      { source: "/profile", destination: "/reglages", permanent: false },
+      { source: "/profile/admin", destination: "/reglages#admin", permanent: false },
     ];
   },
 };

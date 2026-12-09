@@ -9,7 +9,7 @@ export const NAV_TABS: NavTab[] = [
   { label: "Stats", href: "/stats", match: ["/stats", "/tops"] },
 ];
 
-export const SETTINGS = { href: "/profile", match: ["/reglages", "/profile"] };
+export const SETTINGS = { href: "/reglages", match: ["/reglages"] };
 
 function matches(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));

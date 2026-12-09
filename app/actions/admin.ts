@@ -55,7 +55,7 @@ export async function createAccount(
     return { error: "Impossible de créer ce compte (email déjà utilisé ?).", success: false };
   }
 
-  revalidatePath("/profile");
+  revalidatePath("/reglages");
   return { error: null, success: true };
 }
 

@@ -1,0 +1,138 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getViewer } from "@/lib/viewer";
+import { initials, avatarColor as hashAvatarColor } from "@/lib/avatar-color";
+import { formatFullDate } from "@/lib/date";
+import { PageHeader, card } from "@/components/ui";
+import { ProfileEditForm } from "@/components/ProfileEditForm";
+import { SignOutButton } from "@/components/SignOutButton";
+import { ThemePicker } from "@/components/ThemePicker";
+import { TopPicksEditor } from "@/components/TopPicksEditor";
+import { PasswordForm } from "@/components/PasswordForm";
+import { BackfillGenresButton } from "@/components/BackfillGenresButton";
+import { CreateAccountForm } from "@/components/CreateAccountForm";
+import { AccountsList } from "@/components/AccountsList";
+import type { Tables } from "@/lib/database.types";
+
+function Section({
+  id,
+  title,
+  hint,
+  children,
+}: {
+  id: string;
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section id={id} className={`${card} scroll-mt-24 p-6`}>
+      <h2 className="text-[18px] font-semibold">{title}</h2>
+      {hint && <p className="mt-1 text-[13px] text-text-faint">{hint}</p>}
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+export default async function ReglagesPage() {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/login");
+
+  const supabase = await createClient();
+  const [{ data: profileRows }, { data: entries }, { data: picks }, { data: allProfiles }] =
+    await Promise.all([
+      supabase.from("profiles").select("created_at").eq("id", viewer.id).limit(1),
+      supabase
+        .from("watch_entries")
+        .select("*")
+        .eq("user_id", viewer.id)
+        .order("watched_on", { ascending: false })
+        .returns<Tables<"watch_entries">[]>(),
+      supabase.from("top_picks").select("*").eq("user_id", viewer.id),
+      viewer.isAdmin
+        ? supabase.from("profiles").select("id, display_name, is_admin").order("display_name")
+        : Promise.resolve({ data: null }),
+    ]);
+  const createdAt = profileRows?.[0]?.created_at;
+  const color = viewer.avatarColor ?? hashAvatarColor(viewer.displayName);
+
+  return (
+    <>
+      <PageHeader title="Réglages" subtitle="Ton compte, ton thème et ton top 3." />
+      <div className="flex flex-col gap-5">
+        <Section id="profil" title="Profil">
+          <div className="mb-6 flex flex-wrap items-center gap-4">
+            <span
+              className="grid h-14 w-14 place-items-center rounded-full text-[18px] font-extrabold text-[oklch(20%_0.03_0)]"
+              style={{ background: color }}
+            >
+              {initials(viewer.displayName)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold">{viewer.displayName}</div>
+              <div className="truncate text-[13px] text-text-faint">
+                {viewer.email}
+                {createdAt && ` · membre depuis le ${formatFullDate(createdAt.slice(0, 10))}`}
+              </div>
+            </div>
+            <div className="w-full sm:w-auto">
+              <SignOutButton />
+            </div>
+          </div>
+          <ProfileEditForm displayName={viewer.displayName} avatarColor={color} />
+        </Section>
+
+        <Section
+          id="theme"
+          title="Ton thème"
+          hint="Enregistré sur ton compte : chacun voit le sien. Clique pour l'appliquer."
+        >
+          <ThemePicker current={viewer.theme} />
+        </Section>
+
+        <Section
+          id="top3"
+          title="Mon top 3"
+          hint="Tes 3 films et tes 3 séries préférés parmi ce que tu as vu. Visibles par la bande dans Tops."
+        >
+          <TopPicksEditor entries={entries ?? []} picks={picks ?? []} />
+        </Section>
+
+        <Section id="securite" title="Sécurité" hint="Changer ton mot de passe.">
+          <PasswordForm />
+        </Section>
+
+        {viewer.isAdmin && (
+          <Section id="admin" title="Administration">
+            <div className="flex flex-col gap-8">
+              <div>
+                <h3 className="font-semibold">Catégories des films et séries</h3>
+                <p className="mb-4 mt-1 text-[13px] text-text-faint">
+                  Récupère sur TMDB la catégorie (comédie, thriller…) de tous les titres déjà
+                  ajoutés.
+                </p>
+                <BackfillGenresButton />
+              </div>
+              <div>
+                <h3 className="font-semibold">Créer un compte</h3>
+                <p className="mb-4 mt-1 text-[13px] text-text-faint">
+                  Pour un nouveau membre de la bande — il pourra changer son mot de passe ensuite.
+                </p>
+                <CreateAccountForm />
+              </div>
+              {allProfiles && allProfiles.length > 0 && (
+                <div>
+                  <h3 className="font-semibold">Comptes existants</h3>
+                  <p className="mb-4 mt-1 text-[13px] text-text-faint">
+                    Quelqu&rsquo;un a oublié son mot de passe ? Réinitialise-le ici.
+                  </p>
+                  <AccountsList profiles={allProfiles} />
+                </div>
+              )}
+            </div>
+          </Section>
+        )}
+      </div>
+    </>
+  );
+}
