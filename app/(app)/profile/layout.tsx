@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileTabs } from "@/components/ProfileTabs";
+import { PageHeader } from "@/components/ui";
 
 export default async function ProfileLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -18,8 +19,8 @@ export default async function ProfileLayout({ children }: { children: React.Reac
   const isAdmin = rows?.[0]?.is_admin ?? false;
 
   return (
-    <div className="mx-auto max-w-[1000px] px-6 pb-24 pt-10 sm:px-10">
-      <h1 className="mb-6 font-display text-[26px] font-bold">Profil</h1>
+    <div>
+      <PageHeader title="Profil" subtitle="Ton compte et tes visionnages." />
       <ProfileTabs isAdmin={isAdmin} />
       {children}
     </div>

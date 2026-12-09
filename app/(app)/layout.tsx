@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import { Sidebar } from "@/components/Sidebar";
-import { MobileMenu } from "@/components/MobileMenu";
+import { TopNav } from "@/components/TopNav";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { RefreshButton } from "@/components/RefreshButton";
+import { VERSION } from "@/lib/version";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -24,14 +24,25 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="min-h-screen">
-      <Sidebar displayName={displayName} avatarColor={avatarColor} />
-      <MobileMenu displayName={displayName} avatarColor={avatarColor} />
-      <div className="fixed right-4 top-4 z-20 flex items-center gap-2">
-        <RefreshButton className="h-8 w-8" />
-        <ThemeToggle className="h-8 w-14" />
-      </div>
-      <div className="pt-14 md:pl-[232px]">{children}</div>
+    <div className="flex min-h-screen flex-col">
+      <TopNav
+        displayName={displayName}
+        avatarColor={avatarColor}
+        actions={
+          <>
+            <RefreshButton />
+            <ThemeToggle className="h-8 w-14" />
+          </>
+        }
+      />
+      <main className="mx-auto w-full max-w-[1100px] flex-1 px-6 pb-16 pt-7">{children}</main>
+      <footer className="site-footer mx-auto w-full max-w-[1100px] border-t border-border px-6 py-6">
+        © {new Date().getFullYear()} · made by{" "}
+        <a href="https://skalrow.fr" className="footer-brand">
+          Skalrow
+        </a>{" "}
+        · {VERSION}
+      </footer>
     </div>
   );
 }

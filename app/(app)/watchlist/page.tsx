@@ -31,7 +31,7 @@ export default async function WatchlistPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-10 sm:px-10">
+    <div>
       <WatchlistBrowser
         items={(items ?? []) as unknown as WatchlistItem[]}
         profiles={profiles ?? []}

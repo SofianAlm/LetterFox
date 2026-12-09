@@ -7,8 +7,8 @@ import type { FeedEntry } from "@/lib/feed";
 import { formatDayMonth } from "@/lib/date";
 import { posterUrl } from "@/lib/tmdb-image";
 import { initials, avatarColor } from "@/lib/avatar-color";
-import { formatRating } from "@/lib/ratings";
 import { ReactionBar } from "./ReactionBar";
+import { RatingPill } from "./ui";
 import { EntryActions } from "./EntryActions";
 import { AddFilmModal } from "./AddFilmModal";
 import { AddSeriesModal } from "./AddSeriesModal";
@@ -43,14 +43,13 @@ export function FeedEntryGroup({
   const review = (
     <>
       <div className="flex items-center justify-between gap-4">
-        <div
-          className={`inline-flex items-baseline gap-1 rounded-full px-3.5 py-1.5 font-display text-[15px] font-extrabold ${
-            isFilm ? "bg-blue-soft text-blue" : "bg-purple-soft text-purple"
-          }`}
-        >
-          {active.is_rewatch ? "—" : formatRating(active.rating)}
-          <span className="text-[11px] font-bold opacity-70">/10</span>
-        </div>
+        {active.is_rewatch ? (
+          <span className="rounded-lg border border-border bg-surface-2 px-2 py-[3px] text-[13px] font-bold text-text-muted">
+            Rewatch
+          </span>
+        ) : (
+          <RatingPill rating={active.rating} />
+        )}
         {entries.length > 1 && (
           <div className="flex items-center gap-2">
             <button
@@ -113,7 +112,7 @@ export function FeedEntryGroup({
               key={i}
               className={`block h-1.5 rounded-full transition-all ${
                 i === index
-                  ? `w-[18px] ${isFilm ? "bg-blue" : "bg-purple"}`
+                  ? "w-[18px] bg-primary"
                   : "w-1.5 bg-border-strong"
               }`}
             />
@@ -150,11 +149,7 @@ export function FeedEntryGroup({
           </Link>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <div
-                className={`text-[11px] font-extrabold uppercase tracking-wide ${
-                  isFilm ? "text-blue" : "text-purple"
-                }`}
-              >
+              <div className="text-[11px] font-extrabold uppercase tracking-wide text-primary">
                 {typeLabel(head)}
               </div>
               {currentUserId && (

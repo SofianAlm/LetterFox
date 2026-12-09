@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MyEntryTypeList } from "@/components/MyEntryTypeList";
-import { MediaBackground } from "@/components/MediaBackground";
 import type { FeedEntry } from "@/lib/feed";
 
 export default async function ProfileSeriesPage() {
@@ -20,7 +19,6 @@ export default async function ProfileSeriesPage() {
 
   return (
     <div className="rounded-2xl border border-border bg-bg-elev p-7">
-      <MediaBackground media="tv" />
       <h3 className="mb-4 text-[15.5px] font-bold">Mes séries</h3>
       <MyEntryTypeList
         entries={(entries ?? []) as unknown as FeedEntry[]}

@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SeriesBrowser } from "@/components/SeriesBrowser";
-import { MediaBackground } from "@/components/MediaBackground";
 import { computeAutoWatching } from "@/lib/series-watching";
 import type { FeedEntry } from "@/lib/feed";
 
@@ -30,8 +29,7 @@ export default async function SeriesPage() {
   const autoWatching = await computeAutoWatching(tvEntries);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-10 sm:px-10">
-      <MediaBackground media="tv" />
+    <div>
       <SeriesBrowser
         entries={tvEntries}
         profiles={profiles ?? []}
