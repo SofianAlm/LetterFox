@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/admin";
+import { ensureGenres, parseGenreList } from "@/lib/genres";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -31,14 +32,12 @@ async function resolveLocationId(
   return createdRows![0].id;
 }
 
-function parseGenres(formData: FormData): string[] {
-  try {
-    const parsed = JSON.parse(String(formData.get("genres") ?? "[]"));
-    if (Array.isArray(parsed)) return parsed.filter((g): g is string => typeof g === "string");
-  } catch {
-    // ignore malformed input, fall through to empty
-  }
-  return [];
+function genresFor(mediaType: "movie" | "tv", formData: FormData) {
+  return ensureGenres(
+    mediaType,
+    Number(formData.get("tmdb_id")),
+    parseGenreList(formData.get("genres")),
+  );
 }
 
 export type AddEntryState = { error: string | null };
@@ -69,7 +68,7 @@ export async function addMovieEntry(
     title: String(formData.get("title")),
     poster_path: (formData.get("poster_path") as string) || null,
     release_year: formData.get("release_year") ? Number(formData.get("release_year")) : null,
-    genres: parseGenres(formData),
+    genres: await genresFor("movie", formData),
     watched_on: String(formData.get("watched_on")),
     location_id: locationId,
     language,
@@ -138,7 +137,7 @@ export async function addMovieEntries(
       title: item.title,
       poster_path: item.poster_path || null,
       release_year: item.release_year,
-      genres: Array.isArray(item.genres) ? item.genres : [],
+      genres: await ensureGenres("movie", item.tmdb_id, parseGenreList(item.genres)),
       watched_on: item.watched_on,
       location_id: await resolveCached(item.location ?? ""),
       language: item.language === "VO" ? "VO" : "VF",
@@ -183,7 +182,7 @@ export async function addSeriesEntry(
     title: String(formData.get("title")),
     poster_path: (formData.get("poster_path") as string) || null,
     release_year: formData.get("release_year") ? Number(formData.get("release_year")) : null,
-    genres: parseGenres(formData),
+    genres: await genresFor("tv", formData),
     season_number: Number(formData.get("season_number")),
     episode_number: granularity === "episode" ? Number(formData.get("episode_number")) : null,
     episode_name:

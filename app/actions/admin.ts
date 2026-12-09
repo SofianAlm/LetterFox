@@ -96,11 +96,16 @@ export async function backfillGenres(): Promise<BackfillGenresState> {
     return { error: "Réservé aux administrateurs.", updated: null };
   }
 
-  const supabase = await createClient();
-  const { data: rows } = await supabase.from("watch_entries").select("media_type, tmdb_id");
+  const supabase = createAdminClient();
+  const [{ data: rows }, { data: wishRows }] = await Promise.all([
+    supabase.from("watch_entries").select("media_type, tmdb_id"),
+    supabase.from("watchlist_items").select("media_type, tmdb_id"),
+  ]);
 
   const uniquePairs = new Map<string, { media_type: string; tmdb_id: number }>();
-  for (const r of rows ?? []) uniquePairs.set(`${r.media_type}:${r.tmdb_id}`, r);
+  for (const r of [...(rows ?? []), ...(wishRows ?? [])]) {
+    uniquePairs.set(`${r.media_type}:${r.tmdb_id}`, r);
+  }
 
   let updated = 0;
   const pairs = [...uniquePairs.values()];
@@ -117,12 +122,19 @@ export async function backfillGenres(): Promise<BackfillGenresState> {
               : (await getTvDetails(pair.tmdb_id)).genres.map((g) => g.name);
           if (genres.length === 0) return;
 
-          const { error } = await supabase
-            .from("watch_entries")
-            .update({ genres })
-            .eq("media_type", pair.media_type)
-            .eq("tmdb_id", pair.tmdb_id);
-          if (!error) updated += 1;
+          const [entries, wishes] = await Promise.all([
+            supabase
+              .from("watch_entries")
+              .update({ genres })
+              .eq("media_type", pair.media_type)
+              .eq("tmdb_id", pair.tmdb_id),
+            supabase
+              .from("watchlist_items")
+              .update({ genres })
+              .eq("media_type", pair.media_type)
+              .eq("tmdb_id", pair.tmdb_id),
+          ]);
+          if (!entries.error && !wishes.error) updated += 1;
         } catch {
           // TMDB lookup failed for this title (deleted, renamed…) — skip it.
         }
@@ -130,8 +142,6 @@ export async function backfillGenres(): Promise<BackfillGenresState> {
     );
   }
 
-  revalidatePath("/");
-  revalidatePath("/films");
-  revalidatePath("/series");
+  revalidatePath("/", "layout");
   return { error: null, updated };
 }

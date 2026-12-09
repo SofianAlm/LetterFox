@@ -8,7 +8,7 @@ import { seriesAverage, formatRating } from "@/lib/ratings";
 import { ChevronLeftIcon } from "@/components/icons";
 import { SeriesDetailContent } from "@/components/SeriesDetailContent";
 import { isAdmin } from "@/lib/admin";
-import type { FeedEntry } from "@/lib/feed";
+import { titleGenres, type FeedEntry } from "@/lib/feed";
 
 export default async function SeriesDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -31,6 +31,7 @@ export default async function SeriesDetailPage({ params }: { params: Promise<{ i
   if (!entries || entries.length === 0) notFound();
   const list = entries as unknown as FeedEntry[];
   const details = await getTvDetails(tmdbId).catch(() => null);
+  const genres = titleGenres(list, details?.genres);
   const avg = seriesAverage(list);
   const poster = posterUrl(list[0].poster_path, "w500");
   const seasonNumbers = [
@@ -74,12 +75,12 @@ export default async function SeriesDetailPage({ params }: { params: Promise<{ i
                 {details.networks[0].name}
               </span>
             )}
-            {details?.genres.slice(0, 2).map((g) => (
+            {genres.map((g) => (
               <span
-                key={g.id}
-                className="rounded-full bg-bg-elev-2 px-3.5 py-1.5 text-xs font-semibold text-text-muted"
+                key={g}
+                className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-text-muted"
               >
-                {g.name}
+                {g}
               </span>
             ))}
             {details && (

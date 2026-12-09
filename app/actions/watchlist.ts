@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { ensureGenres, parseGenreList } from "@/lib/genres";
 
 export type AddWatchlistState = { error: string | null };
 
@@ -17,13 +18,11 @@ export async function addWatchlistItem(
 
   const mediaType = formData.get("media_type") === "tv" ? "tv" : "movie";
 
-  let genres: string[] = [];
-  try {
-    const parsed = JSON.parse(String(formData.get("genres") ?? "[]"));
-    if (Array.isArray(parsed)) genres = parsed.filter((g): g is string => typeof g === "string");
-  } catch {
-    genres = [];
-  }
+  const genres = await ensureGenres(
+    mediaType,
+    Number(formData.get("tmdb_id")),
+    parseGenreList(formData.get("genres")),
+  );
 
   const { data: inserted, error } = await supabase
     .from("watchlist_items")
