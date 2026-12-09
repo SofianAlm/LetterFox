@@ -59,8 +59,8 @@
   --color-purple-soft: color-mix(in oklab, var(--primary) 16%, transparent);
   --color-purple-soft-strong: color-mix(in oklab, var(--primary) 34%, transparent);
 
-  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-funnel), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-funnel), ui-sans-serif, system-ui, sans-serif;
 
   --radius-2xl: 1.125rem;
 }

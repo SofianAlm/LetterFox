@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { Figtree } from "next/font/google";
+import { Funnel_Display } from "next/font/google";
 import { getViewer } from "@/lib/viewer";
 import { DEFAULT_THEME, themeCss } from "@/lib/themes";
 import "./globals.css";
 
-const figtree = Figtree({
-  subsets: ["latin"],
-  variable: "--font-figtree",
-  weight: ["400", "500", "600", "700", "800"],
+const funnel = Funnel_Display({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-funnel",
+  weight: "variable",
 });
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="fr"
-      className={figtree.variable}
+      className={funnel.variable}
       data-theme={viewer?.theme ?? DEFAULT_THEME}
       suppressHydrationWarning
     >
