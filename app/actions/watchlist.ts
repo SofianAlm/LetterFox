@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { ensureGenres, parseGenreList } from "@/lib/genres";
 
 export type AddWatchlistState = { error: string | null };
 
@@ -17,13 +18,11 @@ export async function addWatchlistItem(
 
   const mediaType = formData.get("media_type") === "tv" ? "tv" : "movie";
 
-  let genres: string[] = [];
-  try {
-    const parsed = JSON.parse(String(formData.get("genres") ?? "[]"));
-    if (Array.isArray(parsed)) genres = parsed.filter((g): g is string => typeof g === "string");
-  } catch {
-    genres = [];
-  }
+  const genres = await ensureGenres(
+    mediaType,
+    Number(formData.get("tmdb_id")),
+    parseGenreList(formData.get("genres")),
+  );
 
   const { data: inserted, error } = await supabase
     .from("watchlist_items")
@@ -48,7 +47,7 @@ export async function addWatchlistItem(
     await supabase.from("watchlist_wants").insert({ item_id: inserted[0].id, profile_id: user.id });
   }
 
-  revalidatePath("/watchlist");
+  revalidatePath("/pour-moi");
   return { error: null };
 }
 
@@ -69,7 +68,7 @@ export async function toggleWant(itemId: string, currentlyWanted: boolean) {
     await supabase.from("watchlist_wants").insert({ item_id: itemId, profile_id: user.id });
   }
 
-  revalidatePath("/watchlist");
+  revalidatePath("/pour-moi");
 }
 
 export async function markWatchlistItemWatched(itemId: string) {
@@ -84,7 +83,7 @@ export async function markWatchlistItemWatched(itemId: string) {
     .update({ watched: true, watched_by: user.id, watched_at: new Date().toISOString() })
     .eq("id", itemId);
 
-  revalidatePath("/watchlist");
+  revalidatePath("/pour-moi");
 }
 
 export async function deleteWatchlistItem(itemId: string) {
@@ -95,5 +94,73 @@ export async function deleteWatchlistItem(itemId: string) {
   if (!user) return;
 
   await supabase.from("watchlist_items").delete().eq("id", itemId).eq("added_by", user.id);
-  revalidatePath("/watchlist");
+  revalidatePath("/pour-moi");
+}
+
+export type WantTitleInput = {
+  media_type: "movie" | "tv";
+  tmdb_id: number;
+  title: string;
+  poster_path: string | null;
+  release_year: number | null;
+  genres: string[];
+};
+
+/**
+ * Quick "à voir" from Nouvelles sorties / Pour moi: adds the title to the shared list
+ * if needed, then records that the current user wants to see it.
+ */
+export async function wantTitle(input: WantTitleInput): Promise<{ error: string | null }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Non connecté." };
+
+  const mediaType = input.media_type === "tv" ? "tv" : "movie";
+  const tmdbId = Number(input.tmdb_id);
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) return { error: "Titre invalide." };
+
+  const { data: existing } = await supabase
+    .from("watchlist_items")
+    .select("id, watched")
+    .eq("media_type", mediaType)
+    .eq("tmdb_id", tmdbId)
+    .returns<{ id: string; watched: boolean }[]>();
+
+  let itemId = existing?.[0]?.id;
+  if (itemId && existing?.[0]?.watched) {
+    // Back on the list: someone wants to see it again.
+    await supabase
+      .from("watchlist_items")
+      .update({ watched: false, watched_by: null, watched_at: null })
+      .eq("id", itemId);
+  }
+
+  if (!itemId) {
+    const genres = await ensureGenres(mediaType, tmdbId, input.genres ?? []);
+    const { data: inserted, error } = await supabase
+      .from("watchlist_items")
+      .insert({
+        media_type: mediaType,
+        tmdb_id: tmdbId,
+        title: String(input.title).slice(0, 300),
+        poster_path: input.poster_path || null,
+        release_year: input.release_year ?? null,
+        genres,
+        added_by: user.id,
+      })
+      .select("id")
+      .returns<{ id: string }[]>();
+    if (error || !inserted?.[0]) return { error: "Impossible d'ajouter ce titre." };
+    itemId = inserted[0].id;
+  }
+
+  const { error } = await supabase
+    .from("watchlist_wants")
+    .insert({ item_id: itemId, profile_id: user.id });
+  if (error && error.code !== "23505") return { error: "Impossible d'ajouter ce titre." };
+
+  revalidatePath("/pour-moi");
+  return { error: null };
 }

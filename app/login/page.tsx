@@ -1,46 +1,50 @@
 import { LoginForm } from "@/components/LoginForm";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { GoogleSignInButton } from "@/components/GoogleButton";
+import { LogoIcon } from "@/components/icons";
 
-export default function LoginPage() {
+const ERRORS: Record<string, string> = {
+  inconnu:
+    "Ce compte Google ne correspond à aucun membre de la bande. Connecte-toi avec ton mot de passe, puis lie Google depuis Réglages.",
+  google: "La connexion avec Google a échoué. Réessaie.",
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ erreur?: string }>;
+}) {
+  const { erreur } = await searchParams;
+  const message = erreur ? (ERRORS[erreur] ?? ERRORS.google) : null;
+
   return (
-    <div className="flex min-h-screen">
-      <ThemeToggle className="fixed right-5 top-5 z-20 h-8 w-14" />
-      <div className="relative hidden flex-1 flex-col justify-between overflow-hidden border-r border-border bg-bg-elev p-14 lg:flex">
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(120% 100% at 15% 10%, oklch(40% 0.1 292 / 0.32), transparent 55%), radial-gradient(90% 90% at 85% 90%, oklch(38% 0.1 250 / 0.28), transparent 55%)",
-          }}
-        />
-        <div className="relative flex items-center gap-2.5">
-          <span className="text-2xl leading-none">🎬</span>
-          <span className="font-display text-xl font-extrabold">LetterFox</span>
+    <div className="flex min-h-screen items-center justify-center px-6 py-12">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 flex items-center gap-2.5 text-[19px] font-extrabold tracking-tight">
+          <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-primary text-primary-fg">
+            <LogoIcon className="h-[18px] w-[18px]" />
+          </span>
+          LetterFox
         </div>
-        <div className="relative max-w-md">
-          <h1 className="font-display text-4xl font-bold leading-tight tracking-tight">
-            Le ciné-club
-            <br />
-            privé de la bande.
-          </h1>
-        </div>
-        <div className="relative text-sm text-text-faint">© 2026 LetterFox — accès privé</div>
-      </div>
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight">Connexion</h1>
+        <p className="mb-7 mt-1 text-text-muted">Le ciné-club privé de Lightning Fox.</p>
 
-      <div className="flex flex-1 items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <span className="text-xl leading-none">🎬</span>
-            <span className="font-display text-lg font-extrabold">LetterFox</span>
-          </div>
-          <div className="mb-5 text-xs font-extrabold uppercase tracking-wide text-text-faint">
-            Connexion
-          </div>
-          <LoginForm />
-          <p className="mt-7 text-center text-xs text-text-faint">
-            Accès privé — sur invitation uniquement.
+        {message && (
+          <p className="mb-5 rounded-xl border border-border bg-surface-1 px-3.5 py-3 text-[13.5px] text-red-400">
+            {message}
           </p>
+        )}
+
+        <GoogleSignInButton />
+        <div className="my-6 flex items-center gap-3 text-[12px] text-text-faint">
+          <span className="h-px flex-1 bg-border" />
+          ou avec ton mot de passe
+          <span className="h-px flex-1 bg-border" />
         </div>
+        <LoginForm />
+
+        <p className="mt-8 text-center text-xs text-text-faint">
+          Accès privé — sur invitation uniquement.
+        </p>
       </div>
     </div>
   );

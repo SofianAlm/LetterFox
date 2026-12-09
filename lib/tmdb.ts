@@ -116,6 +116,7 @@ export async function getMovieDetails(movieId: number) {
 export type TmdbEpisode = {
   episode_number: number;
   name: string;
+  runtime?: number | null;
 };
 
 export async function getSeasonEpisodes(tvId: number, seasonNumber: number) {
@@ -125,3 +126,103 @@ export async function getSeasonEpisodes(tvId: number, seasonNumber: number) {
   return data.episodes;
 }
 
+
+export type TmdbDiscoverItem = {
+  id: number;
+  title?: string;
+  name?: string;
+  release_date?: string | null;
+  first_air_date?: string | null;
+  poster_path: string | null;
+  overview: string;
+  genre_ids: number[];
+  vote_average: number;
+  vote_count: number;
+  original_language: string;
+};
+
+export type TmdbDiscoverPage = {
+  page: number;
+  results: TmdbDiscoverItem[];
+  total_pages: number;
+  total_results: number;
+};
+
+export async function discover(mediaType: "movie" | "tv", params: Record<string, string>) {
+  return tmdbFetch<TmdbDiscoverPage>(`/discover/${mediaType}`, params);
+}
+
+export type TmdbPersonResult = {
+  id: number;
+  name: string;
+  profile_path: string | null;
+  known_for_department: string | null;
+};
+
+export async function searchPeople(query: string) {
+  const data = await tmdbFetch<{ results: TmdbPersonResult[] }>("/search/person", { query });
+  return data.results;
+}
+
+export async function getPerson(personId: number) {
+  return tmdbFetch<TmdbPersonResult>(`/person/${personId}`);
+}
+
+type CastMember = { id: number; name: string; character?: string; profile_path: string | null };
+
+export type TitleDetails = {
+  overview: string;
+  runtime: number | null;
+  seasons: number | null;
+  makers: { label: string; names: string[] };
+  cast: CastMember[];
+};
+
+/** Full synopsis, director/creators, runtime and top-billed cast. */
+export async function getTitleDetails(mediaType: "movie" | "tv", id: number): Promise<TitleDetails> {
+  if (mediaType === "movie") {
+    const data = await tmdbFetch<{
+      overview: string;
+      runtime: number | null;
+      credits: { cast: CastMember[]; crew: { name: string; job: string }[] };
+    }>(`/movie/${id}`, { append_to_response: "credits" });
+    const directors = data.credits.crew.filter((c) => c.job === "Director").map((c) => c.name);
+    return {
+      overview: data.overview,
+      runtime: data.runtime,
+      seasons: null,
+      makers: { label: directors.length > 1 ? "Réalisation" : "Réalisateur", names: directors },
+      cast: data.credits.cast.slice(0, 12),
+    };
+  }
+
+  const data = await tmdbFetch<{
+    overview: string;
+    episode_run_time: number[];
+    number_of_seasons: number | null;
+    created_by: { name: string }[];
+    aggregate_credits: {
+      cast: { id: number; name: string; profile_path: string | null; roles: { character: string }[] }[];
+    };
+  }>(`/tv/${id}`, { append_to_response: "aggregate_credits" });
+  return {
+    overview: data.overview,
+    runtime: data.episode_run_time[0] ?? null,
+    seasons: data.number_of_seasons,
+    makers: { label: "Création", names: data.created_by.map((c) => c.name) },
+    cast: data.aggregate_credits.cast.slice(0, 12).map((c) => ({
+      id: c.id,
+      name: c.name,
+      profile_path: c.profile_path,
+      character: c.roles[0]?.character,
+    })),
+  };
+}
+
+/** TMDB "recommendations" for a title; results carry the same fields as discover. */
+export async function getRecommendations(mediaType: "movie" | "tv", id: number) {
+  const data = await tmdbFetch<{ results: TmdbDiscoverItem[] }>(
+    `/${mediaType}/${id}/recommendations`,
+  );
+  return data.results;
+}

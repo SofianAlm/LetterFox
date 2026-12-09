@@ -50,6 +50,7 @@ export type Database = {
           display_name: string
           id: string
           is_admin: boolean
+          theme: string
         }
         Insert: {
           avatar_color?: string | null
@@ -57,6 +58,7 @@ export type Database = {
           display_name: string
           id: string
           is_admin?: boolean
+          theme?: string
         }
         Update: {
           avatar_color?: string | null
@@ -64,6 +66,7 @@ export type Database = {
           display_name?: string
           id?: string
           is_admin?: boolean
+          theme?: string
         }
         Relationships: []
       }
@@ -203,6 +206,7 @@ export type Database = {
           media_type: string
           poster_path: string | null
           rating: number | null
+          runtime_minutes: number | null
           release_year: number | null
           season_number: number | null
           title: string
@@ -224,6 +228,7 @@ export type Database = {
           media_type: string
           poster_path?: string | null
           rating?: number | null
+          runtime_minutes?: number | null
           release_year?: number | null
           season_number?: number | null
           title: string
@@ -245,6 +250,7 @@ export type Database = {
           media_type?: string
           poster_path?: string | null
           rating?: number | null
+          runtime_minutes?: number | null
           release_year?: number | null
           season_number?: number | null
           title?: string

@@ -1,14 +1,13 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { groupFeedEntries, type FeedEntry } from "@/lib/feed";
 import { FeedEntryGroup } from "@/components/FeedEntryGroup";
-import { MediaBackground } from "@/components/MediaBackground";
+import { EmptyState, PageHeader, Segmented } from "@/components/ui";
 import { isAdmin } from "@/lib/admin";
 
 const FILTERS = [
-  { value: "all", label: "Tout" },
-  { value: "movie", label: "Films" },
-  { value: "tv", label: "Séries" },
+  { value: "all", label: "Tout", href: "/" },
+  { value: "movie", label: "Films", href: "/?type=movie" },
+  { value: "tv", label: "Séries", href: "/?type=tv" },
 ] as const;
 
 export default async function HomePage({
@@ -43,30 +42,17 @@ export default async function HomePage({
   const locations = (locationRows ?? []).map((l) => l.name);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-6 pb-20 sm:px-10">
-      <MediaBackground media={activeFilter} />
-      <div className="flex flex-wrap items-center justify-between gap-4 py-9">
-        <h1 className="font-display text-[26px] font-bold">Derniers visionnages</h1>
-        <div className="inline-flex gap-1 rounded-full border border-border bg-bg-elev-2 p-1">
-          {FILTERS.map((f) => (
-            <Link
-              key={f.value}
-              href={f.value === "all" ? "/" : `/?type=${f.value}`}
-              className={`rounded-full px-4 py-2 text-[13px] font-bold ${
-                activeFilter === f.value ? "bg-accent text-on-accent" : "text-text-muted"
-              }`}
-            >
-              {f.label}
-            </Link>
-          ))}
-        </div>
-      </div>
+    <>
+      <PageHeader
+        title="Derniers visionnages"
+        subtitle="Le fil de la bande, du plus récent au plus ancien."
+        actions={<Segmented items={[...FILTERS]} value={activeFilter} />}
+      />
 
       {groups.length === 0 ? (
-        <p className="text-text-faint">
-          Aucun visionnage enregistré pour l&rsquo;instant — direction Films ou Séries pour ajouter
-          le premier.
-        </p>
+        <EmptyState>
+          Aucun visionnage enregistré pour l&rsquo;instant — ajoute le premier depuis LetterFox TV.
+        </EmptyState>
       ) : (
         <div className="flex flex-col">
           {groups.map((group) => (
@@ -80,6 +66,6 @@ export default async function HomePage({
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }

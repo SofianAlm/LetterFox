@@ -3,6 +3,7 @@ import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { initials, avatarColor as hashAvatarColor } from "@/lib/avatar-color";
 import { posterUrl } from "@/lib/tmdb-image";
+import { PageHeader } from "@/components/ui";
 import type { Tables } from "@/lib/database.types";
 
 type Profile = { id: string; display_name: string; avatar_color: string | null };
@@ -87,8 +88,8 @@ export default async function TopsPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-10 sm:px-10">
-      <h1 className="mb-8 font-display text-[28px] font-bold">Tops</h1>
+    <div>
+      <PageHeader title="Tops" subtitle="Le top 3 films et séries de chacun." />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {(profiles ?? []).map((profile) => (
           <PersonCard

@@ -3,8 +3,9 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshIcon } from "./icons";
+import { squareButton } from "./ui";
 
-export function RefreshButton({ className }: { className?: string }) {
+export function RefreshButton() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -13,8 +14,9 @@ export function RefreshButton({ className }: { className?: string }) {
       type="button"
       onClick={() => startTransition(() => router.refresh())}
       aria-label="Actualiser"
+      title="Actualiser"
       disabled={isPending}
-      className={`flex items-center justify-center rounded-full border border-border-strong bg-bg-elev-2 text-text-muted hover:text-text disabled:opacity-60 ${className ?? "h-8 w-8"}`}
+      className={squareButton}
     >
       <RefreshIcon className={`h-4 w-4 ${isPending ? "animate-spin" : ""}`} />
     </button>

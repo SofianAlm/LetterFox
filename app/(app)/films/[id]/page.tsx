@@ -9,10 +9,9 @@ import { initials, avatarColor } from "@/lib/avatar-color";
 import { formatFullDate } from "@/lib/date";
 import { ReactionBar } from "@/components/ReactionBar";
 import { EntryActions } from "@/components/EntryActions";
-import { MediaBackground } from "@/components/MediaBackground";
 import { ChevronLeftIcon } from "@/components/icons";
 import { isAdmin } from "@/lib/admin";
-import type { FeedEntry } from "@/lib/feed";
+import { titleGenres, type FeedEntry } from "@/lib/feed";
 
 export default async function FilmDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -35,17 +34,17 @@ export default async function FilmDetailPage({ params }: { params: Promise<{ id:
   if (!entries || entries.length === 0) notFound();
   const list = entries as unknown as FeedEntry[];
   const details = await getMovieDetails(tmdbId).catch(() => null);
+  const genres = titleGenres(list, details?.genres);
   const avg = movieAverage(list);
   const poster = posterUrl(list[0].poster_path, "w500");
 
   return (
-    <div className="mx-auto max-w-[1120px] px-6 pb-24 pt-8 sm:px-10">
-      <MediaBackground media="movie" />
+    <div>
       <Link
-        href="/films"
-        className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-text-muted"
+        href="/tv?type=movie"
+        className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-text-muted hover:text-text"
       >
-        <ChevronLeftIcon className="h-4 w-4" /> Films
+        <ChevronLeftIcon className="h-4 w-4" /> LetterFox TV
       </Link>
 
       <div className="flex flex-col gap-8 sm:flex-row">
@@ -76,12 +75,12 @@ export default async function FilmDetailPage({ params }: { params: Promise<{ id:
                 {Math.floor(details.runtime / 60)}h{String(details.runtime % 60).padStart(2, "0")}
               </span>
             )}
-            {details?.genres.slice(0, 2).map((g) => (
+            {genres.map((g) => (
               <span
-                key={g.id}
-                className="rounded-full bg-bg-elev-2 px-3.5 py-1.5 text-xs font-semibold text-text-muted"
+                key={g}
+                className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-text-muted"
               >
-                {g.name}
+                {g}
               </span>
             ))}
           </div>

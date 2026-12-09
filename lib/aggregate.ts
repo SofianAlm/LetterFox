@@ -10,14 +10,20 @@ export type TitleSummary = {
   entries: FeedEntry[];
 };
 
+export function titleKey(s: Pick<TitleSummary, "mediaType" | "tmdbId">): string {
+  return `${s.mediaType}-${s.tmdbId}`;
+}
+
 export function summarizeByTitle(entries: FeedEntry[]): TitleSummary[] {
-  const map = new Map<number, TitleSummary>();
+  // Movie and TV ids are separate TMDB sequences and can collide.
+  const map = new Map<string, TitleSummary>();
   for (const e of entries) {
-    const existing = map.get(e.tmdb_id);
+    const key = `${e.media_type}-${e.tmdb_id}`;
+    const existing = map.get(key);
     if (existing) {
       existing.entries.push(e);
     } else {
-      map.set(e.tmdb_id, {
+      map.set(key, {
         tmdbId: e.tmdb_id,
         title: e.title,
         posterPath: e.poster_path,

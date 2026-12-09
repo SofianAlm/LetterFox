@@ -10,6 +10,15 @@ export type FeedEntry = Tables<"watch_entries"> & {
   }[];
 };
 
+/** Stored genres of a title (any entry that has them), else TMDB's. */
+export function titleGenres(
+  entries: Pick<FeedEntry, "genres">[],
+  tmdbGenres?: { name: string }[],
+): string[] {
+  const stored = entries.find((e) => e.genres.length > 0)?.genres;
+  return stored ?? tmdbGenres?.map((g) => g.name) ?? [];
+}
+
 function groupKey(
   e: Pick<FeedEntry, "media_type" | "tmdb_id" | "season_number" | "episode_number" | "watched_on">,
 ): string {

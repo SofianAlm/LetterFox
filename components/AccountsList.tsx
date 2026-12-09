@@ -7,7 +7,7 @@ type Profile = { id: string; display_name: string; is_admin: boolean };
 
 const initialState: ResetPasswordState = { error: null, success: false };
 
-function ResetRow({ profile }: { profile: Profile }) {
+function ResetRow({ profile, google }: { profile: Profile; google: boolean }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(resetPassword, initialState);
 
@@ -17,6 +17,7 @@ function ResetRow({ profile }: { profile: Profile }) {
         <span className="text-sm font-semibold">
           {profile.display_name}
           {profile.is_admin && <span className="ml-1.5 text-xs text-accent">· admin</span>}
+          {google && <span className="ml-1.5 text-xs text-text-faint">· Google</span>}
         </span>
         <button
           type="button"
@@ -57,11 +58,17 @@ function ResetRow({ profile }: { profile: Profile }) {
   );
 }
 
-export function AccountsList({ profiles }: { profiles: Profile[] }) {
+export function AccountsList({
+  profiles,
+  googleLinked,
+}: {
+  profiles: Profile[];
+  googleLinked: string[];
+}) {
   return (
     <div className="flex flex-col gap-2.5">
       {profiles.map((p) => (
-        <ResetRow key={p.id} profile={p} />
+        <ResetRow key={p.id} profile={p} google={googleLinked.includes(p.id)} />
       ))}
     </div>
   );

@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/admin";
+import { ensureGenres, parseGenreList } from "@/lib/genres";
+import { fetchRuntime } from "@/lib/runtime";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -31,14 +33,12 @@ async function resolveLocationId(
   return createdRows![0].id;
 }
 
-function parseGenres(formData: FormData): string[] {
-  try {
-    const parsed = JSON.parse(String(formData.get("genres") ?? "[]"));
-    if (Array.isArray(parsed)) return parsed.filter((g): g is string => typeof g === "string");
-  } catch {
-    // ignore malformed input, fall through to empty
-  }
-  return [];
+function genresFor(mediaType: "movie" | "tv", formData: FormData) {
+  return ensureGenres(
+    mediaType,
+    Number(formData.get("tmdb_id")),
+    parseGenreList(formData.get("genres")),
+  );
 }
 
 export type AddEntryState = { error: string | null };
@@ -69,19 +69,25 @@ export async function addMovieEntry(
     title: String(formData.get("title")),
     poster_path: (formData.get("poster_path") as string) || null,
     release_year: formData.get("release_year") ? Number(formData.get("release_year")) : null,
-    genres: parseGenres(formData),
+    genres: await genresFor("movie", formData),
     watched_on: String(formData.get("watched_on")),
     location_id: locationId,
     language,
     rating: isRewatch ? null : Number(formData.get("rating")),
     comment: isRewatch ? null : String(formData.get("comment") ?? "").trim() || null,
     is_rewatch: isRewatch,
+    runtime_minutes: await fetchRuntime({
+      media_type: "movie",
+      tmdb_id: Number(formData.get("tmdb_id")),
+      granularity: "movie",
+      season_number: null,
+      episode_number: null,
+    }),
   });
 
   if (error) return { error: "Impossible d'ajouter ce film." };
 
-  revalidatePath("/films");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { error: null };
 }
 
@@ -138,21 +144,27 @@ export async function addMovieEntries(
       title: item.title,
       poster_path: item.poster_path || null,
       release_year: item.release_year,
-      genres: Array.isArray(item.genres) ? item.genres : [],
+      genres: await ensureGenres("movie", item.tmdb_id, parseGenreList(item.genres)),
       watched_on: item.watched_on,
       location_id: await resolveCached(item.location ?? ""),
       language: item.language === "VO" ? "VO" : "VF",
       rating: item.is_rewatch ? null : item.rating,
       comment: item.is_rewatch ? null : item.comment?.trim() || null,
       is_rewatch: item.is_rewatch,
+      runtime_minutes: await fetchRuntime({
+        media_type: "movie",
+        tmdb_id: item.tmdb_id,
+        granularity: "movie",
+        season_number: null,
+        episode_number: null,
+      }),
     });
   }
 
   const { error } = await supabase.from("watch_entries").insert(rows);
   if (error) return { error: "Impossible d'ajouter ces films." };
 
-  revalidatePath("/films");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { error: null };
 }
 
@@ -175,17 +187,27 @@ export async function addSeriesEntry(
     user.id,
   );
 
+  const seasonNumber = Number(formData.get("season_number"));
+  const episodeNumber = granularity === "episode" ? Number(formData.get("episode_number")) : null;
+
   const { error } = await supabase.from("watch_entries").insert({
     user_id: user.id,
     media_type: "tv",
     granularity,
+    runtime_minutes: await fetchRuntime({
+      media_type: "tv",
+      tmdb_id: Number(formData.get("tmdb_id")),
+      granularity,
+      season_number: seasonNumber,
+      episode_number: episodeNumber,
+    }),
     tmdb_id: Number(formData.get("tmdb_id")),
     title: String(formData.get("title")),
     poster_path: (formData.get("poster_path") as string) || null,
     release_year: formData.get("release_year") ? Number(formData.get("release_year")) : null,
-    genres: parseGenres(formData),
-    season_number: Number(formData.get("season_number")),
-    episode_number: granularity === "episode" ? Number(formData.get("episode_number")) : null,
+    genres: await genresFor("tv", formData),
+    season_number: seasonNumber,
+    episode_number: episodeNumber,
     episode_name:
       granularity === "episode" ? String(formData.get("episode_name") ?? "").trim() || null : null,
     watched_on: String(formData.get("watched_on")),
@@ -204,9 +226,7 @@ export async function addSeriesEntry(
   const tmdbId = Number(formData.get("tmdb_id"));
   await supabase.from("series_progress").delete().eq("user_id", user.id).eq("tmdb_id", tmdbId);
 
-  revalidatePath("/series");
-  revalidatePath("/");
-  revalidatePath("/profile/series");
+  revalidatePath("/", "layout");
   return { error: null };
 }
 
@@ -247,10 +267,7 @@ export async function updateEntry(
 
   if (error) return { error: "Impossible de modifier cet avis." };
 
-  revalidatePath("/films/[id]", "page");
-  revalidatePath("/series/[id]", "page");
-  revalidatePath("/");
-  revalidatePath("/profile");
+  revalidatePath("/", "layout");
   return { error: null };
 }
 
@@ -267,6 +284,5 @@ export async function deleteEntry(entryId: string, path: string) {
   await deleteQuery;
 
   revalidatePath(path);
-  revalidatePath("/");
-  revalidatePath("/profile");
+  revalidatePath("/", "layout");
 }

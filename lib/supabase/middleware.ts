@@ -30,7 +30,8 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const isAuthRoute = request.nextUrl.pathname.startsWith("/login");
-  const isPublicRoute = request.nextUrl.pathname === "/" || isAuthRoute;
+  const isOAuthCallback = request.nextUrl.pathname.startsWith("/auth/");
+  const isPublicRoute = request.nextUrl.pathname === "/" || isAuthRoute || isOAuthCallback;
 
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone();

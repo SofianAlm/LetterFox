@@ -1,36 +1,34 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Manrope } from "next/font/google";
+import { Figtree } from "next/font/google";
+import { getViewer } from "@/lib/viewer";
+import { DEFAULT_THEME, themeCss } from "@/lib/themes";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
+const figtree = Figtree({
   subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["500", "600", "700", "800"],
-});
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-figtree",
   weight: ["400", "500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
   title: "LetterFoxd, by Skalrow",
-  description: "Le ciné-club privé de la bande.",
+  description: "Le ciné-club privé de Lightning Fox.",
 };
 
-const THEME_INIT_SCRIPT = `
-  try {
-    var t = localStorage.getItem("letterfox-theme");
-    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
-  } catch (e) {}
-`;
+const THEMES_CSS = themeCss();
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const viewer = await getViewer();
+
   return (
-    <html lang="fr" className={`${bricolage.variable} ${manrope.variable}`} suppressHydrationWarning>
+    <html
+      lang="fr"
+      className={figtree.variable}
+      data-theme={viewer?.theme ?? DEFAULT_THEME}
+      suppressHydrationWarning
+    >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <style dangerouslySetInnerHTML={{ __html: THEMES_CSS }} />
       </head>
       <body className="font-sans antialiased">{children}</body>
     </html>
