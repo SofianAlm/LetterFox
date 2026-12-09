@@ -41,10 +41,10 @@ export default async function FilmDetailPage({ params }: { params: Promise<{ id:
   return (
     <div>
       <Link
-        href="/tv?type=movie"
+        href="/?type=movie"
         className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-text-muted hover:text-text"
       >
-        <ChevronLeftIcon className="h-4 w-4" /> LetterFox TV
+        <ChevronLeftIcon className="h-4 w-4" /> Lightning Fox TV
       </Link>
 
       <div className="flex flex-col gap-8 sm:flex-row">
