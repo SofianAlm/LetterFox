@@ -9,12 +9,14 @@ import {
   countBy,
   formatHours,
   inPeriod,
+  includesToday,
   minutesByBucket,
   periodOptions,
   ratingsByPerson,
   streaks,
   topRows,
   totals,
+  type CalendarDay,
   type Period,
   type Row,
 } from "@/lib/stats";
@@ -65,6 +67,41 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+const DAY_HEADERS = ["L", "M", "M", "J", "V", "S", "D"];
+
+function dayTitle(day: CalendarDay) {
+  return `${day.date.split("-").reverse().join("/")} : ${day.count} visionnage${day.count > 1 ? "s" : ""}`;
+}
+
+/** Short periods: a regular calendar, one row per week, days numbered. */
+function MonthGrid({ weeks }: { weeks: CalendarDay[][] }) {
+  return (
+    <div className="grid max-w-[420px] grid-cols-7 gap-1.5 text-center">
+      {DAY_HEADERS.map((d, i) => (
+        <span key={i} className="pb-1 text-[11px] font-semibold text-text-faint">
+          {d}
+        </span>
+      ))}
+      {weeks.flat().map((day) =>
+        day.outside ? (
+          <span key={day.date} className="aspect-square" />
+        ) : (
+          <span
+            key={day.date}
+            title={dayTitle(day)}
+            className="relative grid aspect-square place-items-center overflow-hidden rounded-[8px] text-[12px] font-semibold tabular-nums"
+          >
+            <span className="absolute inset-0 bg-primary" style={{ opacity: cellOpacity(day.count) }} />
+            <span className={`relative ${day.count > 0 ? "text-primary-fg" : "text-text-faint"}`}>
+              {Number(day.date.slice(8))}
+            </span>
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
+
 function cellOpacity(count: number) {
   if (count === 0) return 0.12;
   if (count === 1) return 0.4;
@@ -92,8 +129,10 @@ export function StatsView({
   );
   const current = useMemo(() => inPeriod(scoped, period, today), [scoped, period, today]);
   const t = totals(current);
-  const weeks = useMemo(() => calendar(scoped, today), [scoped, today]);
-  const run = useMemo(() => streaks(scoped, today), [scoped, today]);
+  const weeks = useMemo(() => calendar(scoped, period, today), [scoped, period, today]);
+  const run = useMemo(() => streaks(current, today), [current, today]);
+  const periodLabel = periodOptions(today).find((p) => p.value === period)?.label ?? "";
+  const ongoing = includesToday(period, today);
   const people = profiles.filter((p) => entries.some((e) => e.user_id === p.id));
   const ratings = ratingsByPerson(inPeriod(entries, period, today));
   const scopeName =
@@ -168,25 +207,36 @@ export function StatsView({
       )}
 
       <div className={`${card} mb-5`}>
-        <h2 className="text-[16px] font-semibold">Calendrier de visionnage · 12 derniers mois</h2>
+        <h2 className="text-[16px] font-semibold">
+          Calendrier de visionnage ·{" "}
+          {/^\d/.test(periodLabel) ? periodLabel : periodLabel.toLowerCase()}
+        </h2>
         <p className="mb-3.5 mt-1 text-[12px] text-text-faint">
-          Série en cours : <b className="text-text">{run.current} jour{run.current > 1 ? "s" : ""}</b> ·
-          record : {run.record} jour{run.record > 1 ? "s" : ""}
+          {ongoing && (
+            <>
+              Série en cours : <b className="text-text">{run.current} jour{run.current > 1 ? "s" : ""}</b> ·{" "}
+            </>
+          )}
+          {ongoing ? "record" : "Record"} sur la période : {run.record} jour{run.record > 1 ? "s" : ""}
         </p>
-        <div className="no-scrollbar flex gap-[3px] overflow-x-auto pb-1">
-          {weeks.map((week) => (
-            <div key={week[0].date} className="flex flex-col gap-[3px]">
-              {week.map((day) => (
-                <i
-                  key={day.date}
-                  title={day.future ? undefined : `${day.date.split("-").reverse().join("/")} : ${day.count} visionnage${day.count > 1 ? "s" : ""}`}
-                  className="block h-[11px] w-[11px] rounded-[3px] bg-primary"
-                  style={{ opacity: day.future ? 0 : cellOpacity(day.count) }}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
+        {weeks.length <= 6 ? (
+          <MonthGrid weeks={weeks} />
+        ) : (
+          <div className="no-scrollbar flex gap-[3px] overflow-x-auto pb-1">
+            {weeks.map((week) => (
+              <div key={week[0].date} className="flex flex-col gap-[3px]">
+                {week.map((day) => (
+                  <i
+                    key={day.date}
+                    title={day.outside ? undefined : dayTitle(day)}
+                    className="block h-[11px] w-[11px] rounded-[3px] bg-primary"
+                    style={{ opacity: day.outside ? 0 : cellOpacity(day.count) }}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-2">
