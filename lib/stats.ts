@@ -111,21 +111,38 @@ export function topRows(rows: Row[], limit: number): Row[] {
   return [...rows].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label)).slice(0, limit);
 }
 
-export type CalendarDay = { date: string; count: number; future: boolean };
+export type CalendarDay = { date: string; count: number; outside: boolean };
 
-/** 53 weekly columns (Monday first) ending with the current week. */
-export function calendar(entries: FeedEntry[], today: string): CalendarDay[][] {
+/**
+ * Weekly columns (Monday first) covering the period. Days before its start,
+ * after its end or after today are `outside` and drawn invisible.
+ */
+export function calendar(entries: FeedEntry[], period: Period, today: string): CalendarDay[][] {
+  const { from, to } = periodRange(period, today);
   const counts = new Map<string, number>();
   for (const e of entries) counts.set(e.watched_on, (counts.get(e.watched_on) ?? 0) + 1);
 
-  const mondayOffset = (weekday(today) + 6) % 7;
-  const firstMonday = addDays(today, -mondayOffset - 52 * 7);
-  return Array.from({ length: 53 }, (_, w) =>
-    Array.from({ length: 7 }, (_, d) => {
-      const date = addDays(firstMonday, w * 7 + d);
-      return { date, count: counts.get(date) ?? 0, future: date > today };
-    }),
-  );
+  const firstMonday = addDays(from, -((weekday(from) + 6) % 7));
+  const weeks: CalendarDay[][] = [];
+  for (let start = firstMonday; start <= to; start = addDays(start, 7)) {
+    weeks.push(
+      Array.from({ length: 7 }, (_, d) => {
+        const date = addDays(start, d);
+        return {
+          date,
+          count: counts.get(date) ?? 0,
+          outside: date < from || date > to || date > today,
+        };
+      }),
+    );
+  }
+  return weeks;
+}
+
+/** Whether the period runs up to today (so an ongoing streak makes sense). */
+export function includesToday(period: Period, today: string) {
+  const { from, to } = periodRange(period, today);
+  return from <= today && today <= to;
 }
 
 /** Consecutive days with at least one viewing: ongoing run and best ever. */
