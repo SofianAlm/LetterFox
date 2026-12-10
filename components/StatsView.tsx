@@ -4,12 +4,13 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { FeedEntry } from "@/lib/feed";
 import {
-  PERIODS,
+  DEFAULT_PERIOD,
   calendar,
   countBy,
   formatHours,
   inPeriod,
   minutesByBucket,
+  periodOptions,
   ratingsByPerson,
   streaks,
   topRows,
@@ -19,17 +20,14 @@ import {
 } from "@/lib/stats";
 import { formatRating } from "@/lib/ratings";
 import { initials, avatarColor } from "@/lib/avatar-color";
-import { PageHeader, Segmented, card, chipClass } from "./ui";
+import { PageHeader, card, chipClass, inputBase } from "./ui";
 import { ChevronRightIcon } from "./icons";
 
 type Profile = { id: string; display_name: string; avatar_color: string | null };
 
-const BUCKET_TITLE: Record<Period, string> = {
-  week: "Heures regardées par jour",
-  month: "Heures regardées par semaine",
-  year: "Heures regardées par mois",
-  all: "Heures regardées par année",
-};
+function bucketTitle(period: Period) {
+  return period === "month" ? "Heures regardées par semaine" : "Heures regardées par mois";
+}
 
 function Bars({ rows, format = (v) => String(v) }: { rows: Row[]; format?: (v: number) => string }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
@@ -85,7 +83,7 @@ export function StatsView({
   currentUserId: string;
   today: string;
 }) {
-  const [period, setPeriod] = useState<Period>("year");
+  const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
   const [scope, setScope] = useState<string>(currentUserId);
 
   const scoped = useMemo(
@@ -115,11 +113,18 @@ export function StatsView({
         title="Stats"
         subtitle={`Tout ce qui est marqué comme vu — ${scopeName}.`}
         actions={
-          <Segmented
+          <select
+            aria-label="Période"
             value={period}
-            onChange={setPeriod}
-            items={PERIODS.map((p) => ({ value: p.value, label: p.label }))}
-          />
+            onChange={(e) => setPeriod(e.target.value)}
+            className={`${inputBase} pr-8 font-semibold`}
+          >
+            {periodOptions(today).map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
         }
       />
 
@@ -185,7 +190,7 @@ export function StatsView({
       </div>
 
       <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-        <Panel title={BUCKET_TITLE[period]}>
+        <Panel title={bucketTitle(period)}>
           <Bars rows={minutesByBucket(current, period, today)} format={formatHours} />
         </Panel>
         <Panel title="Catégories préférées">
