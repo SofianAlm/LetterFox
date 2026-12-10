@@ -1,16 +1,32 @@
 import type { FeedEntry } from "@/lib/feed";
 
-export type Period = "week" | "month" | "year" | "all";
+/** "month" = last 30 days, "12m" = last 12 months, or a calendar year ("2025"). */
+export type Period = string;
 
-export const PERIODS: { value: Period; label: string; days: number | null }[] = [
-  { value: "week", label: "Semaine", days: 7 },
-  { value: "month", label: "Mois", days: 30 },
-  { value: "year", label: "Année", days: 365 },
-  { value: "all", label: "Tout", days: null },
-];
+export const DEFAULT_PERIOD: Period = "12m";
+const FIRST_YEAR = 2023;
+
+export function periodOptions(today: string): { value: Period; label: string }[] {
+  const thisYear = Number(today.slice(0, 4));
+  const years = [];
+  for (let y = thisYear; y >= FIRST_YEAR; y--) years.push({ value: String(y), label: String(y) });
+  return [
+    { value: "month", label: "Dernier mois" },
+    { value: "12m", label: "12 derniers mois" },
+    ...years,
+  ];
+}
+
+const isYear = (period: Period) => /^\d{4}$/.test(period);
+
+/** Inclusive YYYY-MM-DD bounds of a period. */
+export function periodRange(period: Period, today: string) {
+  if (isYear(period)) return { from: `${period}-01-01`, to: `${period}-12-31` };
+  if (period === "month") return { from: addDays(today, -29), to: today };
+  return { from: addDays(today, -364), to: today };
+}
 
 const MONTHS = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
-const WEEKDAYS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
 const DOCUMENTARY = "Documentaire";
 
 /** YYYY-MM-DD arithmetic in UTC, so local time zones never shift a day. */
@@ -25,10 +41,8 @@ function weekday(date: string) {
 }
 
 export function inPeriod(entries: FeedEntry[], period: Period, today: string): FeedEntry[] {
-  const days = PERIODS.find((p) => p.value === period)!.days;
-  if (days === null) return entries;
-  const start = addDays(today, -(days - 1));
-  return entries.filter((e) => e.watched_on >= start && e.watched_on <= today);
+  const { from, to } = periodRange(period, today);
+  return entries.filter((e) => e.watched_on >= from && e.watched_on <= to);
 }
 
 export function totals(entries: FeedEntry[]) {
@@ -44,43 +58,38 @@ export function totals(entries: FeedEntry[]) {
 
 export type Row = { label: string; value: number };
 
-/** Minutes watched per day (week), per week (month), per month (year) or per year (all). */
-export function minutesByBucket(entries: FeedEntry[], period: Period, today: string): Row[] {
-  const minutes = (from: string, to: string) =>
-    entries
-      .filter((e) => e.watched_on >= from && e.watched_on <= to)
-      .reduce((sum, e) => sum + (e.runtime_minutes ?? 0), 0);
+function monthRow(entries: FeedEntry[], year: number, monthIndex: number): Row {
+  const prefix = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+  return {
+    label: MONTHS[monthIndex],
+    value: entries
+      .filter((e) => e.watched_on.startsWith(prefix))
+      .reduce((sum, e) => sum + (e.runtime_minutes ?? 0), 0),
+  };
+}
 
-  if (period === "week") {
-    return Array.from({ length: 7 }, (_, i) => {
-      const day = addDays(today, i - 6);
-      return { label: `${WEEKDAYS[weekday(day)]} ${day.slice(8)}`, value: minutes(day, day) };
-    });
-  }
+/** Minutes watched per week (last month), per month (12 months or a calendar year). */
+export function minutesByBucket(entries: FeedEntry[], period: Period, today: string): Row[] {
   if (period === "month") {
     return Array.from({ length: 5 }, (_, i) => {
       const end = addDays(today, -7 * (4 - i));
       const start = addDays(end, -6);
-      return { label: `${start.slice(8)}/${start.slice(5, 7)}`, value: minutes(start, end) };
-    });
-  }
-  if (period === "year") {
-    const [y, m] = today.split("-").map(Number);
-    return Array.from({ length: 12 }, (_, i) => {
-      const monthIndex = (m - 12 + i + 12) % 12;
-      const year = y - (m - 12 + i < 0 ? 1 : 0);
-      const prefix = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
       return {
-        label: MONTHS[monthIndex],
+        label: `${start.slice(8)}/${start.slice(5, 7)}`,
         value: entries
-          .filter((e) => e.watched_on.startsWith(prefix))
+          .filter((e) => e.watched_on >= start && e.watched_on <= end)
           .reduce((sum, e) => sum + (e.runtime_minutes ?? 0), 0),
       };
     });
   }
-  return countBy(entries, (e) => e.watched_on.slice(0, 4), (e) => e.runtime_minutes ?? 0).sort(
-    (a, b) => a.label.localeCompare(b.label),
-  );
+  if (isYear(period)) {
+    return Array.from({ length: 12 }, (_, i) => monthRow(entries, Number(period), i));
+  }
+  const [y, m] = today.split("-").map(Number);
+  return Array.from({ length: 12 }, (_, i) => {
+    const offset = m - 12 + i; // months relative to January of this year
+    return monthRow(entries, offset < 0 ? y - 1 : y, (offset + 12) % 12);
+  });
 }
 
 export function countBy(
