@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Modal } from "./Modal";
+import { Select } from "./ui";
 import { addSeriesEntry, type AddEntryState } from "@/app/actions/watch-entries";
 import { posterUrl } from "@/lib/tmdb-image";
 import { SearchIcon } from "./icons";
@@ -300,34 +301,32 @@ export function AddSeriesModal({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-2 block text-[13px] font-bold text-text-muted">Saison</label>
-                <select
+                <Select
                   value={seasonNumber ?? ""}
                   onChange={(e) => setSeasonNumber(Number(e.target.value))}
-                  className="w-full rounded-[10px] border border-border-strong bg-bg-elev-2 px-3.5 py-3 text-sm focus:border-accent focus:outline-none"
                 >
                   {seasons.map((s) => (
                     <option key={s.season_number} value={s.season_number}>
                       Saison {s.season_number}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               {granularity === "episode" && (
                 <div>
                   <label className="mb-2 block text-[13px] font-bold text-text-muted">
                     Épisode
                   </label>
-                  <select
+                  <Select
                     value={episodeNumber ?? ""}
                     onChange={(e) => setEpisodeNumber(Number(e.target.value))}
-                    className="w-full rounded-[10px] border border-border-strong bg-bg-elev-2 px-3.5 py-3 text-sm focus:border-accent focus:outline-none"
                   >
                     {episodes.map((e) => (
                       <option key={e.episode_number} value={e.episode_number}>
                         E{e.episode_number} — {e.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               )}
             </div>

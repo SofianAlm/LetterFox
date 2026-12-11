@@ -12,12 +12,10 @@ import {
   type CinemaFilters as Filters,
   type CinemaSort,
 } from "@/lib/cinema";
-import { Segmented, chipClass, ghostButton, inputBase } from "./ui";
+import { Segmented, Select, chipClass, control, toolbarButton } from "./ui";
 import { ChevronDownIcon, CloseIcon, SearchIcon } from "./icons";
 
 type Person = { id: number; name: string; known_for_department: string | null };
-
-const selectClass = `${inputBase} pr-8`;
 
 export function CinemaFilters({
   filters,
@@ -56,44 +54,45 @@ export function CinemaFilters({
       <div className="flex flex-wrap items-center gap-2.5">
         <Segmented
           items={[
+            { value: "all", label: "Tout" },
             { value: "movie", label: "Films" },
             { value: "tv", label: "Séries" },
           ]}
           value={filters.type}
-          onChange={(type) => navigate({ type, genre: "", person: "", sort: "" })}
+          onChange={(type) =>
+            navigate({ type, genre: "", person: type === "tv" ? "" : filters.person, sort: "" })
+          }
         />
 
-        <select
+        <Select
           aria-label="Période"
           value={filters.period}
           onChange={(e) => navigate({ period: e.target.value as Filters["period"] })}
-          className={selectClass}
         >
           {PERIOD_OPTIONS.map((p) => (
             <option key={p.value} value={p.value}>
               {p.label}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
           aria-label="Tri"
           value={effectiveSort(filters)}
           onChange={(e) => navigate({ sort: e.target.value as CinemaSort })}
-          className={selectClass}
         >
           {(Object.keys(SORT_LABELS) as CinemaSort[]).map((s) => (
             <option key={s} value={s}>
               {SORT_LABELS[s]}
             </option>
           ))}
-        </select>
+        </Select>
 
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          className={`${ghostButton} py-2`}
+          className={toolbarButton}
         >
           Filtres
           {advancedCount > 0 && (
@@ -115,7 +114,7 @@ export function CinemaFilters({
             aria-label="Date de début"
             defaultValue={filters.from}
             onChange={(e) => e.target.value && navigate({ from: e.target.value })}
-            className={inputBase}
+            className={control}
           />
           <span>au</span>
           <input
@@ -123,7 +122,7 @@ export function CinemaFilters({
             aria-label="Date de fin"
             defaultValue={filters.to}
             onChange={(e) => e.target.value && navigate({ to: e.target.value })}
-            className={inputBase}
+            className={control}
           />
         </div>
       )}
@@ -132,10 +131,9 @@ export function CinemaFilters({
         <div className="grid gap-4 rounded-[18px] border border-border bg-surface-1 p-[18px] sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text-muted">
             Genre
-            <select
+            <Select
               value={filters.genre}
               onChange={(e) => navigate({ genre: e.target.value })}
-              className={selectClass}
             >
               <option value="">Tous les genres</option>
               {genres.map((g) => (
@@ -143,15 +141,14 @@ export function CinemaFilters({
                   {g.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text-muted">
             Langue d&apos;origine
-            <select
+            <Select
               value={filters.lang}
               onChange={(e) => navigate({ lang: e.target.value })}
-              className={selectClass}
             >
               <option value="">Toutes les langues</option>
               {LANGUAGES.map((l) => (
@@ -159,7 +156,7 @@ export function CinemaFilters({
                   {l.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <div className="flex flex-col gap-1.5 text-[13px] font-medium text-text-muted sm:col-span-2">
@@ -168,6 +165,20 @@ export function CinemaFilters({
               <p className="text-[13px] font-normal text-text-faint">
                 TMDB ne permet ce filtre que pour les films.
               </p>
+            ) : filters.type === "all" && filters.person ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate({ person: "" })}
+                  className={chipClass(true)}
+                >
+                  {personName ?? "Personne sélectionnée"}
+                  <CloseIcon className="h-3.5 w-3.5" />
+                </button>
+                <span className="text-[12.5px] font-normal text-text-faint">
+                  Seuls les films s&apos;affichent avec ce filtre.
+                </span>
+              </div>
             ) : filters.person ? (
               <div>
                 <button
@@ -255,7 +266,7 @@ function PersonSearch({ onPick }: { onPick: (person: Person) => void }) {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Ex. Denis Villeneuve, Zendaya…"
-        className={`${inputBase} w-full pl-9 font-normal`}
+        className={`${control} w-full pl-9 font-normal`}
       />
       {results.length > 0 && (
         <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-[12px] border border-border-strong bg-surface-2 shadow-lg">

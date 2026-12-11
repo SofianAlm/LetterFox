@@ -22,7 +22,7 @@ import {
 } from "@/lib/stats";
 import { formatRating } from "@/lib/ratings";
 import { initials, avatarColor } from "@/lib/avatar-color";
-import { PageHeader, card, chipClass, inputBase } from "./ui";
+import { PageHeader, Select, card, chipClass } from "./ui";
 import { ChevronRightIcon } from "./icons";
 
 type Profile = { id: string; display_name: string; avatar_color: string | null };
@@ -152,18 +152,18 @@ export function StatsView({
         title="Stats"
         subtitle={`Tout ce qui est marqué comme vu — ${scopeName}.`}
         actions={
-          <select
+          <Select
             aria-label="Période"
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className={`${inputBase} pr-8 font-semibold`}
+            className="font-semibold"
           >
             {periodOptions(today).map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}
               </option>
             ))}
-          </select>
+          </Select>
         }
       />
 

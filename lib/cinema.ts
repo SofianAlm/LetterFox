@@ -2,11 +2,13 @@
 // view can be shared and the back button works. Safe on server and client.
 
 export type CinemaType = "movie" | "tv";
-export type CinemaPeriod = "1m" | "3m" | "1y" | "upcoming" | "custom";
+/** What the page lists: both, or one media type. */
+export type CinemaScope = "all" | CinemaType;
+export type CinemaPeriod = "1w" | "1m" | "3m" | "1y" | "upcoming" | "custom";
 export type CinemaSort = "recent" | "popular" | "rating";
 
 export type CinemaFilters = {
-  type: CinemaType;
+  type: CinemaScope;
   period: CinemaPeriod;
   from: string;
   to: string;
@@ -20,8 +22,8 @@ export type CinemaFilters = {
 };
 
 export const DEFAULT_CINEMA: CinemaFilters = {
-  type: "movie",
-  period: "3m",
+  type: "all",
+  period: "1w",
   from: "",
   to: "",
   genre: "",
@@ -34,6 +36,7 @@ export const DEFAULT_CINEMA: CinemaFilters = {
 };
 
 export const PERIOD_OPTIONS: { value: CinemaPeriod; label: string }[] = [
+  { value: "1w", label: "Dernière semaine" },
   { value: "1m", label: "Dernier mois" },
   { value: "3m", label: "3 derniers mois" },
   { value: "1y", label: "12 derniers mois" },
@@ -85,11 +88,12 @@ const isDate = (value: string | undefined): value is string =>
   !!value && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 export function parseCinemaFilters(params: RawParams): CinemaFilters {
-  const type = first(params.type) === "tv" ? "tv" : "movie";
+  const typeRaw = first(params.type);
+  const type: CinemaScope = typeRaw === "movie" || typeRaw === "tv" ? typeRaw : "all";
   const periodRaw = first(params.period);
   const period = PERIOD_OPTIONS.some((p) => p.value === periodRaw)
     ? (periodRaw as CinemaPeriod)
-    : "3m";
+    : "1w";
   const from = first(params.from);
   const to = first(params.to);
   const sortRaw = first(params.sort);
@@ -115,14 +119,14 @@ export function parseCinemaFilters(params: RawParams): CinemaFilters {
 
 export function cinemaQuery(filters: CinemaFilters): string {
   const qs = new URLSearchParams();
-  if (filters.type !== "movie") qs.set("type", filters.type);
-  if (filters.period !== "3m") qs.set("period", filters.period);
+  if (filters.type !== "all") qs.set("type", filters.type);
+  if (filters.period !== "1w") qs.set("period", filters.period);
   if (filters.period === "custom") {
     if (filters.from) qs.set("from", filters.from);
     if (filters.to) qs.set("to", filters.to);
   }
   if (filters.genre) qs.set("genre", filters.genre);
-  if (filters.person && filters.type === "movie") qs.set("person", filters.person);
+  if (filters.person && filters.type !== "tv") qs.set("person", filters.person);
   if (filters.lang) qs.set("lang", filters.lang);
   if (filters.providers.length) qs.set("providers", filters.providers.join(","));
   if (filters.sort) qs.set("sort", filters.sort);
@@ -142,6 +146,8 @@ function shift(day: string, { days = 0, months = 0 }: { days?: number; months?: 
 /** Date window for the period, `today` being the Paris calendar day. */
 export function periodRange(filters: CinemaFilters, today: string) {
   switch (filters.period) {
+    case "1w":
+      return { from: shift(today, { days: -6 }), to: today };
     case "1m":
       return { from: shift(today, { months: -1 }), to: today };
     case "1y":
@@ -155,8 +161,18 @@ export function periodRange(filters: CinemaFilters, today: string) {
   }
 }
 
+/** Media types to query: a person filter only exists on TMDB for films. */
+export function typesToFetch(filters: CinemaFilters): CinemaType[] {
+  if (filters.type !== "all") return [filters.type];
+  return filters.person ? ["movie"] : ["movie", "tv"];
+}
+
 /** Query parameters for TMDB discover/movie or discover/tv. */
-export function discoverParams(filters: CinemaFilters, today: string): Record<string, string> {
+export function discoverParams(
+  filters: CinemaFilters,
+  today: string,
+  mediaType: CinemaType,
+): Record<string, string> {
   const { from, to } = periodRange(filters, today);
   const sort = effectiveSort(filters);
   const upcoming = filters.period === "upcoming";
@@ -165,25 +181,26 @@ export function discoverParams(filters: CinemaFilters, today: string): Record<st
     page: String(filters.page),
   };
 
-  const dateField = filters.type === "movie" ? "primary_release_date" : "air_date";
+  const dateField = mediaType === "movie" ? "primary_release_date" : "air_date";
   params[`${dateField}.gte`] = from;
   params[`${dateField}.lte`] = to;
 
   if (sort === "recent") {
-    const field = filters.type === "movie" ? "primary_release_date" : "first_air_date";
+    const field = mediaType === "movie" ? "primary_release_date" : "first_air_date";
     // Coming soon reads best soonest-first.
     params.sort_by = `${field}.${upcoming ? "asc" : "desc"}`;
-    // Without a floor, "newest" is a wall of titles nobody has heard of.
-    if (!upcoming) params["vote_count.gte"] = "5";
+    // Without a floor, "newest" is a wall of titles nobody has heard of —
+    // but a week-old release has barely been rated yet.
+    if (!upcoming) params["vote_count.gte"] = filters.period === "1w" ? "1" : "5";
   } else if (sort === "rating") {
     params.sort_by = "vote_average.desc";
-    params["vote_count.gte"] = upcoming ? "0" : "30";
+    params["vote_count.gte"] = upcoming ? "0" : filters.period === "1w" ? "5" : "30";
   } else {
     params.sort_by = "popularity.desc";
   }
 
   if (filters.genre) params.with_genres = filters.genre;
-  if (filters.person && filters.type === "movie") params.with_people = filters.person;
+  if (filters.person && mediaType === "movie") params.with_people = filters.person;
   if (filters.lang) params.with_original_language = filters.lang;
   if (filters.providers.length) {
     params.with_watch_providers = filters.providers.join("|");
@@ -207,8 +224,13 @@ export type CinemaItem = {
   seen: boolean;
   seenBy: string[];
   wanted: boolean;
-  /** Pour moi: the liked titles this one was recommended from. */
-  because?: string[];
+  /** Pour moi: why this title is suggested. */
+  reason?: {
+    /** Liked titles it was recommended from, with the viewer's rating. */
+    liked: { title: string; rating: number }[];
+    /** Its genres that the viewer watches most. */
+    genres: string[];
+  };
 };
 
 export function formatFrDate(day: string) {

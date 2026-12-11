@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { WatchlistGrid } from "./WatchlistGrid";
 import { AddWatchlistModal } from "./AddWatchlistModal";
 import { PlusIcon, SearchIcon } from "./icons";
-import { Segmented, chipClass, inputBase, primaryButton } from "./ui";
+import { Segmented, Select, chipClass, control, primaryButton } from "./ui";
 import { initials, avatarColor } from "@/lib/avatar-color";
 import type { WatchlistItem } from "@/lib/watchlist";
 
@@ -96,15 +96,14 @@ export function WatchlistBrowser({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher dans la liste…"
-            className={`${inputBase} w-full pl-9`}
+            className={`${control} w-full pl-9`}
           />
         </div>
         {availableGenres.length > 0 && (
-          <select
+          <Select
             aria-label="Genre"
             value={genreFilter}
             onChange={(e) => setGenreFilter(e.target.value)}
-            className={`${inputBase} pr-8`}
           >
             <option value="all">Tous les genres</option>
             {availableGenres.map((g) => (
@@ -112,7 +111,7 @@ export function WatchlistBrowser({
                 {g}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         <button type="button" onClick={() => setOpen(true)} className={primaryButton}>
           <PlusIcon className="h-4 w-4" />

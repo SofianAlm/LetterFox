@@ -28,7 +28,10 @@ import { AddFilmModal } from "./AddFilmModal";
 import { AddFilmChainModal } from "./AddFilmChainModal";
 import { AddSeriesModal } from "./AddSeriesModal";
 import { SeriesWatchingGrid } from "./SeriesWatchingGrid";
-import { ChevronDownIcon, PlusIcon, SearchIcon } from "./icons";
+import { ChevronDownIcon, PencilIcon, PlusIcon, SearchIcon } from "./icons";
+import { EditEntryModal } from "./EditEntryModal";
+import { EntryActions } from "./EntryActions";
+import { Modal } from "./Modal";
 import {
   EmptyState,
   PageHeader,
@@ -37,9 +40,11 @@ import {
   card,
   chipClass,
   ghostButton,
-  inputBase,
+  Select,
+  control,
+  toolbarButton,
+  toolbarIconButton,
   primaryButton,
-  squareButton,
 } from "./ui";
 
 type Profile = { id: string; display_name: string; avatar_color: string | null };
@@ -156,27 +161,26 @@ export function Library({
                 value={filters.query}
                 onChange={(e) => set({ query: e.target.value })}
                 placeholder="Rechercher un titre…"
-                className={`${inputBase} w-full pl-9`}
+                className={`${control} w-full pl-9`}
               />
             </div>
-            <select
+            <Select
               value={filters.sort}
               onChange={(e) => changeSort(e.target.value)}
               aria-label="Trier par"
-              className={inputBase}
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
               ))}
-            </select>
+            </Select>
             <button
               type="button"
               onClick={() => set({ dir: filters.dir === "asc" ? "desc" : "asc" })}
               aria-label={filters.dir === "asc" ? "Ordre croissant" : "Ordre décroissant"}
               title={filters.dir === "asc" ? "Croissant" : "Décroissant"}
-              className={`${squareButton} h-[38px] w-[38px]`}
+              className={toolbarIconButton}
             >
               <ChevronDownIcon
                 className={`h-4 w-4 transition-transform ${filters.dir === "asc" ? "rotate-180" : ""}`}
@@ -186,9 +190,17 @@ export function Library({
               type="button"
               onClick={() => setShowFilters((v) => !v)}
               aria-expanded={showFilters}
-              className={chipClass(showFilters || extraFilters > 0)}
+              className={toolbarButton}
             >
-              Filtres{extraFilters > 0 && ` · ${extraFilters}`}
+              Filtres
+              {extraFilters > 0 && (
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-fg">
+                  {extraFilters}
+                </span>
+              )}
+              <ChevronDownIcon
+                className={`h-4 w-4 transition-transform ${showFilters ? "rotate-180" : ""}`}
+              />
             </button>
           </>
         )}
@@ -226,10 +238,9 @@ export function Library({
         <div className={`${card} mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6`}>
           <label className="flex flex-col gap-1 text-[12px] font-semibold text-text-faint">
             Note min.
-            <select
+            <Select
               value={filters.minRating ?? ""}
               onChange={(e) => set({ minRating: e.target.value === "" ? null : Number(e.target.value) })}
-              className={inputBase}
             >
               <option value="">—</option>
               {RATING_STEPS.map((n) => (
@@ -237,14 +248,13 @@ export function Library({
                   {n}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="flex flex-col gap-1 text-[12px] font-semibold text-text-faint">
             Note max.
-            <select
+            <Select
               value={filters.maxRating ?? ""}
               onChange={(e) => set({ maxRating: e.target.value === "" ? null : Number(e.target.value) })}
-              className={inputBase}
             >
               <option value="">—</option>
               {RATING_STEPS.map((n) => (
@@ -252,7 +262,7 @@ export function Library({
                   {n}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="flex flex-col gap-1 text-[12px] font-semibold text-text-faint">
             Vu depuis le
@@ -260,7 +270,7 @@ export function Library({
               type="date"
               value={filters.from}
               onChange={(e) => set({ from: e.target.value })}
-              className={inputBase}
+              className={control}
             />
           </label>
           <label className="flex flex-col gap-1 text-[12px] font-semibold text-text-faint">
@@ -269,26 +279,25 @@ export function Library({
               type="date"
               value={filters.to}
               onChange={(e) => set({ to: e.target.value })}
-              className={inputBase}
+              className={control}
             />
           </label>
           <label className="flex flex-col gap-1 text-[12px] font-semibold text-text-faint">
             Genre
-            <select value={filters.genre} onChange={(e) => set({ genre: e.target.value })} className={inputBase}>
+            <Select value={filters.genre} onChange={(e) => set({ genre: e.target.value })}>
               <option value="">Tous</option>
               {genres.map((g) => (
                 <option key={g} value={g}>
                   {g}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="flex flex-col gap-1 text-[12px] font-semibold text-text-faint">
             Lieu
-            <select
+            <Select
               value={filters.location}
               onChange={(e) => set({ location: e.target.value })}
-              className={inputBase}
             >
               <option value="">Partout</option>
               {places.map((l) => (
@@ -296,7 +305,7 @@ export function Library({
                   {l}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {extraFilters > 0 && (
             <button
@@ -353,7 +362,7 @@ export function Library({
           ) : (
             <div className="flex flex-col gap-2">
               {results.map((s) => (
-                <ListRow key={titleKey(s)} summary={s} />
+                <ListRow key={titleKey(s)} summary={s} currentUserId={currentUserId} />
               ))}
             </div>
           )}
@@ -470,7 +479,8 @@ function PosterCard({
   );
 }
 
-function ListRow({ summary }: { summary: TitleSummary }) {
+function ListRow({ summary, currentUserId }: { summary: TitleSummary; currentUserId: string }) {
+  const [editing, setEditing] = useState(false);
   const poster = posterUrl(summary.posterPath, "w92");
   const last = latestEntry(summary);
   const comment = latestComment(summary);
@@ -481,29 +491,107 @@ function ListRow({ summary }: { summary: TitleSummary }) {
     last.locations?.name,
     viewingLabel(summary),
   ].filter(Boolean);
+  const mine = summary.entries.filter((e) => e.user_id === currentUserId);
 
   return (
-    <Link
-      href={detailHref(summary)}
-      className="flex items-center gap-3.5 rounded-xl border border-border bg-surface-1 px-3.5 py-2.5 transition-colors hover:border-border-strong"
-    >
-      <span className="relative h-[60px] w-10 flex-shrink-0 overflow-hidden rounded-[7px] bg-surface-2">
-        {poster && <Image src={poster} alt="" fill sizes="40px" className="object-cover" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-semibold">
-          {summary.title}
-          <span className="text-[12px] font-normal text-text-faint">
-            {" "}
-            · {summary.mediaType === "movie" ? "Film" : `Série · S${latestSeason(summary)}`}
-          </span>
+    <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-1 pr-3 transition-colors hover:border-border-strong">
+      <Link
+        href={detailHref(summary)}
+        className="flex min-w-0 flex-1 items-center gap-3.5 py-2.5 pl-3.5"
+      >
+        <span className="relative h-[60px] w-10 flex-shrink-0 overflow-hidden rounded-[7px] bg-surface-2">
+          {poster && <Image src={poster} alt="" fill sizes="40px" className="object-cover" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-semibold">
+            {summary.title}
+            <span className="text-[12px] font-normal text-text-faint">
+              {" "}
+              · {summary.mediaType === "movie" ? "Film" : `Série · S${latestSeason(summary)}`}
+            </span>
+          </div>
+          <div className="truncate text-[12px] text-text-faint">{details.join(" · ")}</div>
+          {comment && (
+            <p className="mt-0.5 truncate text-[13px] italic text-text-muted">« {comment} »</p>
+          )}
         </div>
-        <div className="truncate text-[12px] text-text-faint">{details.join(" · ")}</div>
-        {comment && (
-          <p className="mt-0.5 truncate text-[13px] italic text-text-muted">« {comment} »</p>
-        )}
+        <RatingPill rating={titleAverage(summary)} />
+      </Link>
+      {mine.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          aria-label={`Modifier ${summary.title}`}
+          title="Modifier"
+          className={toolbarIconButton}
+        >
+          <PencilIcon className="h-4 w-4" />
+        </button>
+      )}
+      {editing &&
+        (mine.length === 1 ? (
+          <EditEntryModal entry={mine[0]} onClose={() => setEditing(false)} />
+        ) : (
+          <EntriesModal
+            title={summary.title}
+            entries={mine}
+            currentUserId={currentUserId}
+            onClose={() => setEditing(false)}
+          />
+        ))}
+    </div>
+  );
+}
+
+/** Several viewings of one title: pick which one to edit or delete. */
+function EntriesModal({
+  title,
+  entries,
+  currentUserId,
+  onClose,
+}: {
+  title: string;
+  entries: FeedEntry[];
+  currentUserId: string;
+  onClose: () => void;
+}) {
+  const sorted = [...entries].sort((a, b) => b.watched_on.localeCompare(a.watched_on));
+  return (
+    <Modal title={`Modifier — ${title}`} onClose={onClose} width={520}>
+      <div className="flex flex-col gap-2 p-5">
+        <p className="mb-1 text-[13px] text-text-faint">
+          Tu as {sorted.length} visionnages pour ce titre. Choisis celui à modifier.
+        </p>
+        {sorted.map((e) => {
+          const what =
+            e.media_type === "tv"
+              ? e.granularity === "episode"
+                ? `S${e.season_number}E${e.episode_number}`
+                : `Saison ${e.season_number}`
+              : e.is_rewatch
+                ? "Revu"
+                : "Film";
+          return (
+            <div
+              key={e.id}
+              className="flex items-center gap-3 rounded-xl border border-border bg-surface-1 px-3.5 py-2.5"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-semibold">
+                  {formatShortDate(e.watched_on)} · {what}
+                </div>
+                <div className="truncate text-[12px] text-text-faint">
+                  {[e.language, e.locations?.name, e.comment && `« ${e.comment} »`]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </div>
+              </div>
+              <RatingPill rating={e.rating} />
+              <EntryActions entry={e} currentUserId={currentUserId} path="/ma-tv" />
+            </div>
+          );
+        })}
       </div>
-      <RatingPill rating={titleAverage(summary)} />
-    </Link>
+    </Modal>
   );
 }
