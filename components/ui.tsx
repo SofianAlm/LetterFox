@@ -11,7 +11,7 @@ export const ghostButton =
   "inline-flex items-center justify-center gap-2 min-h-10 rounded-[14px] border border-border bg-surface-1 px-4 py-2 text-[14px] font-semibold text-text transition-colors hover:bg-surface-2 disabled:opacity-60";
 
 export const squareButton =
-  "grid h-8 w-8 flex-shrink-0 place-items-center rounded-[9px] border border-border bg-surface-2 text-text-muted transition-colors hover:bg-surface-3 hover:text-text disabled:opacity-60";
+  "grid h-8 w-8 flex-shrink-0 place-items-center rounded-[10px] border border-border bg-surface-2 text-text-muted transition-colors hover:bg-surface-3 hover:text-text disabled:opacity-60";
 
 export const inputBase =
   "rounded-[10px] border border-border-strong bg-surface-1 px-3 py-2 text-[14px] text-text placeholder:text-text-faint focus:outline-none focus:ring-2 focus:ring-ring";
@@ -138,7 +138,7 @@ export function EmptyState({
 
 export function RatingPill({ rating }: { rating: number | null }) {
   return (
-    <span className="inline-flex items-baseline gap-1 rounded-lg border border-border bg-surface-2 px-2 py-[3px] text-[13px] font-bold text-primary tabular-nums">
+    <span className="inline-flex h-8 flex-shrink-0 items-center gap-1 rounded-[10px] border border-border bg-surface-2 px-2.5 text-[13px] font-bold text-primary tabular-nums">
       {formatRating(rating)}
       <span className="font-medium text-text-faint">/10</span>
     </span>
