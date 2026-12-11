@@ -44,6 +44,7 @@ import {
   control,
   toolbarButton,
   toolbarIconButton,
+  squareButton,
   primaryButton,
 } from "./ui";
 
@@ -523,9 +524,9 @@ function ListRow({ summary, currentUserId }: { summary: TitleSummary; currentUse
           onClick={() => setEditing(true)}
           aria-label={`Modifier ${summary.title}`}
           title="Modifier"
-          className={toolbarIconButton}
+          className={squareButton}
         >
-          <PencilIcon className="h-4 w-4" />
+          <PencilIcon className="h-3.5 w-3.5" />
         </button>
       )}
       {editing &&
