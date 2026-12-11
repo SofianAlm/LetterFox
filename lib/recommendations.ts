@@ -16,7 +16,10 @@ export type Recommendation = {
   mediaType: "movie" | "tv";
   item: TmdbDiscoverItem;
   score: number;
-  because: string[];
+  /** Liked titles whose TMDB recommendations include this one, best first. */
+  because: { title: string; rating: number }[];
+  /** This title's genres that the viewer watches most, best first. */
+  genres: string[];
 };
 
 const MAX_SEEDS = 12;
@@ -86,9 +89,11 @@ export async function recommend({
     results.slice(0, 20).forEach((item, rank) => {
       const key = `${mediaType}-${item.id}`;
       if (libraryKeys.has(key)) return;
-      const rec = byKey.get(key) ?? { mediaType, item, score: 0, because: [] };
+      const rec = byKey.get(key) ?? { mediaType, item, score: 0, because: [], genres: [] };
       rec.score += weight * (1 - rank / 25);
-      if (!rec.because.includes(seed.title)) rec.because.push(seed.title);
+      if (!rec.because.some((b) => b.title === seed.title)) {
+        rec.because.push({ title: seed.title, rating: seed.rating ?? MIN_SEED_RATING });
+      }
       byKey.set(key, rec);
     });
   }
@@ -102,6 +107,11 @@ export async function recommend({
       : 0;
     // Favourite genres and well-rated titles float up; obscure ones sink.
     rec.score *= 1 + fit;
+    rec.because.sort((a, b) => b.rating - a.rating);
+    rec.genres = names
+      .filter((n) => (affinity.get(n) ?? 0) >= 0.25)
+      .sort((a, b) => (affinity.get(b) ?? 0) - (affinity.get(a) ?? 0))
+      .slice(0, 3);
     if (rec.item.vote_count < 50) rec.score *= 0.6;
   }
 

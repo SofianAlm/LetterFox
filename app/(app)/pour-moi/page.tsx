@@ -165,7 +165,7 @@ export default async function PourMoiPage({ searchParams }: { searchParams: Prom
       seen: false,
       seenBy: [...(seenBy.get(key) ?? [])].sort(),
       wanted: wanted.has(key),
-      because: r.because,
+      reason: { liked: r.because, genres: r.genres },
     };
   });
 
@@ -188,6 +188,12 @@ export default async function PourMoiPage({ searchParams }: { searchParams: Prom
         </EmptyState>
       ) : (
         <>
+          <p className="mb-4 max-w-[760px] text-[13.5px] leading-relaxed text-text-muted">
+            Comment c&apos;est choisi : on part de tes titres notés {MIN_SEED_RATING}/10 ou plus,
+            on récupère pour chacun les recommandations de TMDB, et on retire ce que tu as déjà vu.
+            Un titre recommandé par plusieurs de tes coups de cœur, ou dans les genres que tu
+            regardes le plus, remonte en tête.
+          </p>
           <div className="mb-4 flex flex-wrap items-center gap-2.5">
             <Segmented
               items={[

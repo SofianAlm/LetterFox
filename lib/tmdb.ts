@@ -138,6 +138,7 @@ export type TmdbDiscoverItem = {
   genre_ids: number[];
   vote_average: number;
   vote_count: number;
+  popularity?: number;
   original_language: string;
 };
 

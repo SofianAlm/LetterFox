@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Image from "next/image";
 import { wantTitle } from "@/app/actions/watchlist";
 import { formatFrDate, formatRuntime, type CinemaItem } from "@/lib/cinema";
+import { formatRating } from "@/lib/ratings";
 import { posterUrl, profileUrl } from "@/lib/tmdb-image";
 import { AddFilmModal } from "./AddFilmModal";
 import { AddSeriesModal } from "./AddSeriesModal";
@@ -108,13 +109,31 @@ export function CinemaCard({ item, locations }: { item: CinemaItem; locations: s
             </p>
           )}
 
-          {item.because && item.because.length > 0 && (
-            <p className="mt-2 text-[12.5px] text-text-faint">
-              Parce que tu as aimé{" "}
-              <span className="font-semibold text-text-muted">
-                {item.because.slice(0, 2).join(" et ")}
-              </span>
-            </p>
+          {item.reason && item.reason.liked.length > 0 && (
+            <div className="mt-2.5 rounded-[10px] border border-border bg-surface-2 px-3 py-2 text-[12.5px] leading-relaxed text-text-muted">
+              <p>
+                <span className="font-semibold text-text">Pourquoi ? </span>
+                Tu as aimé{" "}
+                {item.reason.liked.slice(0, 3).map((l, i, shown) => (
+                  <span key={l.title}>
+                    <span className="font-semibold text-text">{l.title}</span>{" "}
+                    <span className="text-text-faint">({formatRating(l.rating)}/10)</span>
+                    {i < shown.length - 2 ? ", " : i === shown.length - 2 ? " et " : ""}
+                  </span>
+                ))}
+                {item.reason.liked.length > 3 &&
+                  ` et ${item.reason.liked.length - 3} autre${item.reason.liked.length > 4 ? "s" : ""}`}
+                {item.reason.liked.length > 1
+                  ? " : ce titre revient dans leurs recommandations TMDB."
+                  : " : ce titre fait partie de ses recommandations TMDB."}
+              </p>
+              {item.reason.genres.length > 0 && (
+                <p className="mt-0.5">
+                  {item.reason.genres.length > 1 ? "Genres" : "Genre"} que tu regardes souvent :{" "}
+                  <span className="text-text">{item.reason.genres.join(", ")}</span>.
+                </p>
+              )}
+            </div>
           )}
 
           {(item.seen || item.seenBy.length > 0) && (
