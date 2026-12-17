@@ -13,6 +13,8 @@ const funnel = Funnel_Display({
 export const metadata: Metadata = {
   title: "LetterFoxd, by Skalrow",
   description: "Le ciné-club privé de Lightning Fox.",
+  // Name under the icon when the site is added to an iPhone home screen.
+  appleWebApp: { title: "LetterFoxd" },
 };
 
 const THEMES_CSS = themeCss();
